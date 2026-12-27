@@ -598,14 +598,14 @@
           <h1>MA8ER PLUS+ | Options Radar</h1>
           <span class="brand-tag">PRO v3.2</span>
         </div>
-        <p>التحليل اللحظي لتدفق العقود وجدران الجاما — للخدمات التقنية والمالية</p>
+        <p>التحليل اللحظي لتدفق العقود وجدران الجاما</p>
       </div>
     </div>
     <div class="actions">
       <div id="connStatus" class="status-pill"><span class="dot"></span><span>غير متصل</span></div>
       <button id="installBtn" class="btn btn-gold" style="display:none;">📲 تثبيت التطبيق</button>
       <button class="btn" onclick="openModal('favModal')">⭐ المفضلة (<span id="favCount">0</span>)</button>
-      <button class="btn" id="serverSettingsBtn" onclick="openModal('settingsModal')">🔗 إعدادات الخادم</button>
+      <button class="btn admin-hidden" id="serverSettingsBtn" onclick="openModal('settingsModal')">🔗 إعدادات الخادم</button>
       <button class="btn btn-green" onclick="fetchOptionsData()">🔄 تحديث البيانات</button>
       <button class="hamburger-btn" id="hamburgerBtn" onclick="onHamburgerClick()" title="القائمة الإدارية (VIP)" aria-label="فتح القائمة الجانبية">
         <span></span><span></span><span></span>
@@ -681,7 +681,7 @@
   </div>
 
   <!-- Filters & Position Sizing (Expanded - Protected by Admin/VIP Lock) -->
-  <div class="panel admin-hidden" id="sniperSectionPanel">
+  <div class="panel" id="sniperSectionPanel">
     <div class="panel-header">
       <h2>🎯 فلاتر الاقتناص وحاسبة إدارة رأس المال</h2>
       <button class="btn btn-gold" onclick="autoSelectBestExpiry()">✨ اقتناص تلقائي لأفضل تاريخ</button>
@@ -1017,14 +1017,14 @@
       <div class="toggle-row">
         <span>فلاتر الاقتناص وحاسبة رأس المال</span>
         <label class="switch">
-          <input type="checkbox" id="toggleSniperPanel" onchange="applyAdminToggles()">
+          <input type="checkbox" id="toggleSniperPanel" checked onchange="applyAdminToggles()">
           <span class="slider"></span>
         </label>
       </div>
       <div class="toggle-row">
         <span>زر إعدادات الخادم في الأعلى</span>
         <label class="switch">
-          <input type="checkbox" id="toggleServerBtn" checked onchange="applyAdminToggles()">
+          <input type="checkbox" id="toggleServerBtn" onchange="applyAdminToggles()">
           <span class="slider"></span>
         </label>
       </div>
@@ -1914,11 +1914,10 @@ function applyAdminToggles() {
 }
 
 function syncAdminUI() {
-  const unlocked = isAdminUnlocked();
   const savedSniper = localStorage.getItem('ma8er_show_sniper');
   const savedServer = localStorage.getItem('ma8er_show_server');
-  const showSniper = savedSniper === '1';
-  const showServer = savedServer === null ? true : savedServer === '1';
+  const showSniper = savedSniper === null ? true : savedSniper === '1';
+  const showServer = savedServer === '1';
 
   const tSniper = document.getElementById('toggleSniperPanel');
   const tServer = document.getElementById('toggleServerBtn');
@@ -1927,7 +1926,7 @@ function syncAdminUI() {
 
   const sniperPanel = document.getElementById('sniperSectionPanel');
   if (sniperPanel) {
-    sniperPanel.classList.toggle('admin-hidden', !(unlocked && showSniper));
+    sniperPanel.classList.toggle('admin-hidden', !showSniper);
   }
   const serverBtn = document.getElementById('serverSettingsBtn');
   if (serverBtn) {
@@ -1947,7 +1946,7 @@ function saveNewPin() {
 
 function lockAdminSession() {
   sessionStorage.removeItem('ma8er_admin_unlocked');
-  localStorage.setItem('ma8er_show_sniper', '0');
+  localStorage.setItem('ma8er_show_server', '0');
   closeDrawer();
   syncAdminUI();
 }
