@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#0b0f19">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.json">
@@ -1036,6 +1037,7 @@
     </div>
     <p style="font-size:13px; color:var(--muted); margin:0 0 12px;">أدخل الرقم السري لفتح لوحة التحكم والأقسام المتقدمة.</p>
     <form onsubmit="event.preventDefault(); verifyPin();">
+      <input type="text" name="username" autocomplete="username" value="admin" style="display:none;" aria-hidden="true">
       <div class="field">
         <label>الرقم السري</label>
         <input type="password" id="pinInput" autocomplete="current-password" placeholder="••••" inputmode="numeric">
@@ -1081,6 +1083,7 @@
     <div class="drawer-card">
       <div class="drawer-card-title">🔑 إدارة الرقم السري</div>
       <form onsubmit="event.preventDefault(); saveNewPin();">
+        <input type="text" name="username" autocomplete="username" value="admin" style="display:none;" aria-hidden="true">
         <div class="field" style="margin-bottom:8px;">
           <label>الرقم السري الجديد</label>
           <input type="password" id="newPinInput" autocomplete="new-password" placeholder="أدخل الرقم الجديد (مثال: 4820)" inputmode="numeric">
@@ -1316,7 +1319,10 @@ async function fetchOptionsData(expTs = '') {
     const ev = document.getElementById('sentEvent');
     if (ev) {
       ev.style.direction = 'rtl';
-      ev.textContent = (data.marketTime ? `⏱ وقت السعر: ${new Date(data.marketTime * 1000).toLocaleString('ar-SA-u-ca-gregory', { hour12: false })}` : `⏱ آخر تحديث: ${nowTime}`);
+      const mktStr = data.marketTime
+        ? new Date(data.marketTime * 1000).toLocaleString('ar-SA-u-ca-gregory', { hour12: false })
+        : '---';
+      ev.textContent = `⏱ وقت السعر: ${mktStr} • جُلب: ${nowTime}`;
     }
 
     processContracts();
