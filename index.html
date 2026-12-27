@@ -670,6 +670,7 @@
   </div>
 
   <!-- Alert Banner -->
+  <div id="trendBox" style="padding:10px; margin:8px 0; border:1px solid #334155; border-radius:8px; text-align:center;">الاتجاه: ---</div>
   <div id="staleNote" style="display:none; padding:10px; margin:8px 0; border:1px solid #f59e0b; border-radius:8px; color:#f59e0b;">⚠️ السوق مغلق أو السعر غير محدّث: الأرقام والسكور للمرجعية فقط.</div>
   <div id="simAlert" class="alert-banner" style="display:none;">
     <span>⚠️ <strong>تنبيه:</strong> تعذر جلب البيانات من الخادم. لا تُعرض أي بيانات تجريبية. </span>
@@ -853,7 +854,7 @@
           <div class="pct-btns">
             <button type="button" class="pct-btn" onclick="setBudgetPct(25)">25% ($500)</button>
             <button type="button" class="pct-btn" onclick="setBudgetPct(50)">50% ($1,000)</button>
-            <button type="button" class="pct-btn active" onclick="setBudgetPct(100)">100% ($2,000)</button>
+            <button type="button" class="pct-btn" onclick="setBudgetPct(100)">100% ($2,000)</button>
           </div>
         </div>
         <div class="calc-results">
@@ -1268,6 +1269,7 @@ async function fetchOptionsData(expTs = '') {
   if (expTs) queryUrl += `&date=${expTs}`;
 
   try {
+  queryUrl += (queryUrl.includes('?') ? '&' : '?') + 'trend=1';
     const res = await fetch(queryUrl, { cache: 'no-store' });
     const data = await res.json();
     if (reqTicker !== state.ticker) return;
@@ -1275,6 +1277,7 @@ async function fetchOptionsData(expTs = '') {
 
     state.isLive = true;
     state.spotPrice = Number(data.price);
+    showTrend(data.trend);
     state.marketTime = data.marketTime || 0;
     state.expirations = data.expirationDates || [];
     state.selectedExp = String(data.expirationDate || expTs || (state.expirations[0] || ''));
@@ -1341,7 +1344,16 @@ function autoSelectBestExpiry() {
   fetchOptionsData(ideal);
 }
 
+function showTrend(t) {
+  const box = document.getElementById('trendBox');
+  if (!t) { box.textContent = 'الاتجاه: غير متاح'; box.style.color = ''; return; }
+  const v = { UP: ['📈 صاعد (يوافق CALL)', '#10b981'], DOWN: ['📉 هابط (يوافق PUT)', '#ef4444'], NEUTRAL: ['↔️ محايد — لا أفضلية', '#f59e0b'] }[t.direction];
+  box.style.color = v[1];
+  box.innerHTML = `<strong>الاتجاه: ${v[0]}</strong><br><small>متوسط 20: $${t.sma20.toFixed(2)} | متوسط 50: $${t.sma50.toFixed(2)} | مقابل SPY خلال 20 يوم: <bdi dir="ltr">${t.rs20.toFixed(1)}%</bdi></small>`;
+}
+
 function clearData(msg) {
+  showTrend(null);
   state.rawCalls = []; state.rawPuts = []; state.processed = [];
   state.callWall = 0; state.putWall = 0;
   ['kpiPrice','kpiCallWall','kpiPutWall','kpiStrongCount','gammaFlipVal','spotName','spotMid','spotBe','spotScore','sentPcr',
@@ -1455,9 +1467,9 @@ function processContracts() {
   document.getElementById('kpiActiveExp').textContent = `التاريخ النشط: ${expDateStr} (${dte} يوم)`;
 
   let maxCallOI = 0, callWall = S;
-  state.rawCalls.forEach(c => { if ((c.openInterest || 0) > maxCallOI) { maxCallOI = c.openInterest; callWall = c.strike; } });
+  state.rawCalls.forEach(c => { if (Math.abs(c.strike - S) / S <= 0.15 && c.strike >= S && (c.openInterest || 0) > maxCallOI) { maxCallOI = c.openInterest; callWall = c.strike; } });
   let maxPutOI = 0, putWall = S;
-  state.rawPuts.forEach(p => { if ((p.openInterest || 0) > maxPutOI) { maxPutOI = p.openInterest; putWall = p.strike; } });
+  state.rawPuts.forEach(p => { if (Math.abs(p.strike - S) / S <= 0.15 && p.strike <= S && (p.openInterest || 0) > maxPutOI) { maxPutOI = p.openInterest; putWall = p.strike; } });
 
   state.callWall = Number(callWall);
   state.putWall = Number(putWall);
@@ -1622,8 +1634,8 @@ function renderAll() {
         <td style="font-weight:800;">$${c.strike.toFixed(2)}</td>
         <td style="direction:ltr; text-align:right;">$${c.bid.toFixed(2)} / $${c.ask.toFixed(2)}</td>
         <td style="color:${c.spreadPct <= 5 ? 'var(--green)' : 'var(--red)'};">${c.spreadPct}%</td>
-        <td>${c.delta}</td>
-        <td style="color:var(--red);">${c.theta}</td>
+        <td><bdi dir="ltr">${c.delta}</bdi></td>
+        <td style="color:var(--red);"><bdi dir="ltr">${c.theta}</bdi></td>
         <td>${c.volume.toLocaleString()} / ${c.openInterest.toLocaleString()}</td>
         <td>$${c.breakeven.toFixed(2)}</td>
         <td><strong>${c.qty} عقد</strong> <span style="font-size:11px; color:var(--muted);">($${contractCost}/عقد)</span></td>
@@ -1665,7 +1677,7 @@ function analyzeContract(id) {
     <div style="background:var(--bg); border:1px solid var(--border); padding:12px; border-radius:10px; font-size:13px; line-height:1.7;">
       <strong>🎯 خطة التنفيذ المقترحة:</strong><br>
       • <strong>سعر الدخول المثالي (Limit Order):</strong> ضع أمر شراء محدد عند <strong>$${c.mid.toFixed(2)}</strong> وتجنب الشراء بسعر السوق.<br>
-      • <strong>وقف الخسارة المقترح:</strong> الخروج في حال هبوط قيمة العقد بنسبة 30% (عند <strong>$${(c.mid * 0.7).toFixed(2)}</strong>) أو كسر السهم لأقرب دعم على شارت 15 دقيقة.<br>
+      • <strong>وقف الخسارة المقترح:</strong> الخروج في حال هبوط قيمة العقد بنسبة ${Number(document.getElementById('slPctInput')?.value) || 30}% (عند <strong>$${(c.mid * (1 - (Number(document.getElementById('slPctInput')?.value) || 30) / 100)).toFixed(2)}</strong>) أو ${c.type === 'CALL' ? 'كسر السهم لأقرب دعم' : 'اختراق السهم لأقرب مقاومة'} على شارت 15 دقيقة.<br>
       • <strong>جني الأرباح:</strong> تأمين نصف الكمية عند تحقيق +40% (<strong>$${(c.mid * 1.4).toFixed(2)}</strong>) ورفع الوقف لنقطة الدخول.
     </div>
   `;
@@ -1704,7 +1716,7 @@ function renderFavorites() {
         <strong>${f.ticker} ${f.type} $${f.strike} — ينتهي ${f.expDate}</strong>
         <button class="btn" style="padding:4px 8px; color:var(--red);" onclick="toggleFav('${f.id}'); renderFavorites();">حذف</button>
       </div>
-      <input type="text" value="${f.note || ''}" placeholder="أضف ملاحظتك هنا (مثلاً: انتظار اختراق المقاومة)..."
+      <input type="text" value="${String(f.note || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')}" placeholder="أضف ملاحظتك هنا (مثلاً: انتظار اختراق المقاومة)..."
         oninput="updateFavNote('${f.id}', this.value)"
         style="width:100%; background:var(--card); border:1px solid var(--border); color:var(--text); padding:7px 10px; border-radius:7px; font-size:12px;">
     </div>
@@ -1792,7 +1804,7 @@ function updateRiskCalculator(refContract, budget, slPct) {
   const slPrice = Math.max(0.01, refContract.mid * (1 - slPct / 100));
   const maxLoss = totalCost; // أقصى خسارة لشراء الخيار = كامل التكلفة
 
-  document.getElementById('calcContracts').textContent = `${qty} عقد`;
+  document.getElementById('calcContracts').textContent = qty ? `${qty} عقد` : `0 عقد (العقد بـ $${costPerContract.toFixed(0)})`;
   document.getElementById('calcTotalCost').textContent = `$${totalCost.toFixed(0)}`;
   document.getElementById('calcSlPrice').textContent = `$${slPrice.toFixed(2)}`;
   document.getElementById('calcMaxLoss').textContent = `$${maxLoss.toFixed(0)}`;
@@ -1811,7 +1823,7 @@ function renderSniperCards(contracts, budget) {
 
   box.innerHTML = contracts.map(c => {
     const isSaved = state.favorites.some(f => f.id === c.id);
-    const highTheta = Math.abs(c.theta) >= 0.08 || c.dte <= 5;
+    const highTheta = c.mid > 0 && Math.abs(c.theta) / c.mid > 0.03;
     const scClass = c.score >= 75 ? 'score-high' : (c.score >= 60 ? 'score-mid' : 'score-low');
     return `
       <div class="sniper-card">
@@ -1826,8 +1838,8 @@ function renderSniperCards(contracts, budget) {
           ${highTheta ? '<span class="sc-alert-red">⏳ Theta Burn مرتفع</span>' : ''}
         </div>
         <div class="sc-metrics">
-          <div class="sc-m"><span>Delta</span><strong>${c.delta}</strong></div>
-          <div class="sc-m"><span>Theta</span><strong style="color:var(--red);">${c.theta}</strong></div>
+          <div class="sc-m"><span>Delta</span><strong dir="ltr">${c.delta}</strong></div>
+          <div class="sc-m"><span>Theta</span><strong dir="ltr" style="color:var(--red);">${c.theta}</strong></div>
           <div class="sc-m"><span>Spread</span><strong>${c.spreadPct}%</strong></div>
         </div>
         <div class="pnl-sim">
@@ -1878,7 +1890,7 @@ function openShareCard(id) {
         <div class="share-cell"><span>سعر الدخول (Mid)</span><strong style="color:var(--green);">$${c.mid.toFixed(2)}</strong></div>
         <div class="share-cell"><span>نقطة التعادل</span><strong style="color:var(--gold);">$${c.breakeven.toFixed(2)}</strong></div>
         <div class="share-cell"><span>التقييم الذكي</span><strong style="color:var(--cyan);">${c.score}/100</strong></div>
-        <div class="share-cell"><span>Delta / Theta</span><strong>${c.delta} / ${c.theta}</strong></div>
+        <div class="share-cell"><span>Delta / Theta</span><strong dir="ltr">${c.delta} / ${c.theta}</strong></div>
       </div>
     </div>
   `;
@@ -1997,8 +2009,9 @@ window.addEventListener('DOMContentLoaded', () => {
   loadTradingView('NVDA');
   fetchOptionsData();
   autoRefreshTimer = setInterval(() => {
-    if (!document.hidden) fetchOptionsData(state.selectedExp);
-  }, 15000);
+    if (!document.hidden && Date.now() - (state.sliderAt || 0) > 60000) fetchOptionsData(state.selectedExp);
+  }, 60000);
+  document.addEventListener('input', e => { if (e.target.type === 'range') state.sliderAt = Date.now(); });
 });
 
 // شاشة الترحيب لمدة 3 ثوانٍ عند فتح التطبيق المثبّت فقط
