@@ -1900,6 +1900,14 @@ function applyAdminToggles() {
   localStorage.setItem('ma8er_show_sniper', showSniper ? '1' : '0');
   localStorage.setItem('ma8er_show_server', showServer ? '1' : '0');
   syncAdminUI();
+
+  if (showSniper && isAdminUnlocked()) {
+    const panel = document.getElementById('sniperSectionPanel');
+    closeDrawer();
+    if (panel) {
+      setTimeout(() => panel.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
+    }
+  }
 }
 
 function syncAdminUI() {
