@@ -642,7 +642,7 @@
           <h1>MA8ER PLUS+ | Options Radar</h1>
           <span class="brand-tag">PRO v3.2</span>
         </div>
-        <p>التحليل اللحظي لتدفق العقود وجدران الجاما</p>
+        <p>تحليل سلسلة الخيارات وجدران العقود المفتوحة</p>
       </div>
     </div>
     <div class="actions">
@@ -670,6 +670,7 @@
   </div>
 
   <!-- Alert Banner -->
+  <div id="staleNote" style="display:none; padding:10px; margin:8px 0; border:1px solid #f59e0b; border-radius:8px; color:#f59e0b;">⚠️ السوق مغلق أو السعر غير محدّث: الأرقام والسكور للمرجعية فقط.</div>
   <div id="simAlert" class="alert-banner" style="display:none;">
     <span>⚠️ <strong>تنبيه:</strong> تعذر جلب البيانات من الخادم. لا تُعرض أي بيانات تجريبية. </span>
     <button class="btn" onclick="openModal('settingsModal')">ربط الخادم الآن</button>
@@ -746,7 +747,7 @@
         <small>Vol > OI • صفقات غير اعتيادية</small>
       </button>
       <button class="preset-btn" id="preset_gamma" onclick="applyPreset('gamma')">
-        <span>🧲 ارتداد جدران الجاما</span>
+        <span>🧲 قرب جدران OI</span>
         <small>قريب من Call/Put Wall بنسبة 1%</small>
       </button>
     </div>
@@ -782,7 +783,7 @@
     <!-- Advanced Toggle Bar -->
     <div class="adv-toggle-bar">
       <button class="btn" id="advToggleBtn" onclick="toggleAdvancedFilters()">⚙️ إظهار فلاتر السيولة واليونانيات المتقدمة</button>
-      <div class="gamma-flip-pill">🔄 نقطة انعكاس الجاما (Gamma Flip): <strong id="gammaFlipVal">$0.00</strong> <span class="tip" data-tip="المستوى السعري الذي يتحول عنده سلوك صناع السوق من تهدئة التذبذب إلى تسارعه.">؟</span></div>
+      <div class="gamma-flip-pill">🔄 منتصف الجدارين (ليس Gamma Flip): <strong id="gammaFlipVal">$0.00</strong> <span class="tip" data-tip="المستوى السعري الذي يتحول عنده سلوك صناع السوق من تهدئة التذبذب إلى تسارعه.">؟</span></div>
     </div>
 
     <!-- Collapsible Advanced Filters -->
@@ -822,7 +823,7 @@
           </select>
         </div>
         <div class="field">
-          <label>القرب من جدران الجاما (%) <span class="tip" data-tip="يعرض فقط العقود القريبة من جدار المقاومة Call Wall أو الدعم Put Wall.">؟</span></label>
+          <label>القرب من جدران OI (%) <span class="tip" data-tip="يعرض فقط العقود القريبة من جدار المقاومة Call Wall أو الدعم Put Wall.">؟</span></label>
           <input type="number" id="wallProxFilter" value="100" min="0.5" max="100" step="0.5" onchange="renderAll()">
         </div>
         <div class="field" style="display:flex; align-items:flex-end;">
@@ -889,7 +890,7 @@
   <!-- Gamma Walls -->
   <div class="panel">
     <div class="panel-header">
-      <h2>🧱 خريطة تمركز السيولة وجدران الجامّا (Open Interest Walls)</h2>
+      <h2>🧱 خريطة تمركز السيولة وجدران OI (Open Interest Walls)</h2>
       <span style="font-size:12px; color:var(--muted);">الأخضر: مقاومة Calls | الأحمر: دعم Puts</span>
     </div>
     <div id="gammaWallsBox"></div>
@@ -1214,7 +1215,7 @@ function formatExpDate(ts) {
 function calcDTE(ts) {
   if (!ts) return 14;
   const now = Date.now() / 1000;
-  return Math.max(1, Math.round((ts - now) / 86400));
+  return Math.max(0, Math.round((ts - now) / 86400));
 }
 
 function formatSentSpan(elId, price, chgPct) {
@@ -1274,6 +1275,7 @@ async function fetchOptionsData(expTs = '') {
 
     state.isLive = true;
     state.spotPrice = Number(data.price);
+    state.marketTime = data.marketTime || 0;
     state.expirations = data.expirationDates || [];
     state.selectedExp = String(data.expirationDate || expTs || (state.expirations[0] || ''));
     state.rawCalls = data.calls || [];
@@ -1373,28 +1375,27 @@ function calcGreeks(S, K, T, r, sigma, isCall) {
   return { delta: Number(delta.toFixed(2)), theta: Number((thetaAnnual / 365).toFixed(3)) };
 }
 
-function scoreContract(c) {
-  let score = 40;
-  if (c.openInterest >= 5000) score += 18;
-  else if (c.openInterest >= 1000) score += 12;
-  else if (c.openInterest < 200) score -= 15;
-
-  if (c.volume >= 1000) score += 12;
-  else if (c.volume >= 300) score += 7;
-  if (c.volume > c.openInterest && c.volume > 500) score += 8;
-
-  if (c.spreadPct <= 3) score += 15;
-  else if (c.spreadPct <= 6) score += 8;
-  else if (c.spreadPct > 12) score -= 15;
-
-  const absD = Math.abs(c.delta);
-  if (absD >= 0.35 && absD <= 0.65) score += 12;
-  else if (absD >= 0.20 && absD < 0.35) score += 5;
-
-  if (c.dte < 7) score -= 18;
-  else if (c.dte >= 14 && c.dte <= 45) score += 8;
-
-  return Math.max(0, Math.min(100, Math.round(score)));
+// جودة العقد من 100: سيولة 35 + تكلفة 35 + ملاءمة 30. لا يقيس اتجاه السهم.
+function rejectReason(c, S) {
+  const intrinsic = Math.max(0, c.type === 'CALL' ? S - c.strike : c.strike - S);
+  if (c.T <= 0) return 'منتهي';
+  if (!(c.bid > 0) || !(c.ask >= c.bid)) return 'لا يوجد عرض وطلب';
+  if (c.mid < intrinsic * 0.998) return 'سعر أقل من القيمة الذاتية';
+  if (!(c.ivRaw > 0.05 && c.ivRaw < 3)) return 'IV غير موثوق';
+  if (c.spreadPct > 12) return 'سبريد واسع';
+  if (Math.abs(c.delta) < 0.15) return 'دلتا ضعيفة';
+  if (c.openInterest < 100) return 'عقود مفتوحة قليلة';
+  return '';
+}
+function scoreContract(c, S, atmIv) {
+  if (rejectReason(c, S)) return 0;
+  const k = x => Math.max(0, Math.min(1, x));
+  const liquidity = 20 * k(1 - c.spreadPct / 12) + 9 * k(c.openInterest / 5000) + 6 * k(c.volume / 1000);
+  const needed = Math.max(0, c.type === 'CALL' ? c.strike + c.ask - S : S - (c.strike - c.ask));
+  const expected = S * c.ivRaw * Math.sqrt(c.T);
+  const cost = 15 * k(1 - Math.abs(c.theta) / c.mid / 0.08) + 20 * k(1 - needed / expected);
+  const fit = 15 * k(1 - Math.abs(Math.abs(c.delta) - 0.5) / 0.35) + 15 * k(1 - Math.max(0, c.ivRaw / (atmIv || c.ivRaw) - 1) / 0.3);
+  return Math.round(liquidity + cost + fit);
 }
 
 function processContracts() {
@@ -1404,17 +1405,22 @@ function processContracts() {
   const dte = calcDTE(expTs);
   const list = [];
 
+  const atmOf = arr => (arr.filter(x => x.impliedVolatility > 0.05 && x.impliedVolatility < 3)
+    .sort((a, b) => Math.abs(a.strike - S) - Math.abs(b.strike - S))[0] || {}).impliedVolatility;
+  const atm = { CALL: atmOf(state.rawCalls), PUT: atmOf(state.rawPuts) };
+
   const mapItem = (item, type) => {
     const bid = Number(item.bid || 0);
-    const ask = Number(item.ask || item.lastPrice || 0);
+    const ask = Number(item.ask || 0);
     if (ask <= 0.02) return;
     const mid = bid > 0 ? (bid + ask) / 2 : ask;
-    const spreadPct = ask > 0 ? ((ask - bid) / ask) * 100 : 100;
+    const spreadPct = ask > 0 ? ((ask - bid) / mid) * 100 : 100;
     const strike = Number(item.strike);
     const itemExpTs = Number(item.expiration || expTs);
     const itemDate = formatExpDate(itemExpTs);
     const itemDte = calcDTE(itemExpTs);
-    const greeks = calcGreeks(S, strike, itemDte / 365, 0.045, Number(item.impliedVolatility || 0.45), type === 'CALL');
+    const T = Math.max(0, itemExpTs + 75600 - Date.now() / 1000) / 86400 / 365;
+    const greeks = calcGreeks(S, strike, Math.max(T, 1 / 8760), 0.045, Number(item.impliedVolatility || 0.45), type === 'CALL');
     const breakeven = type === 'CALL' ? strike + ask : strike - ask;
 
     const obj = {
@@ -1424,6 +1430,8 @@ function processContracts() {
       strike,
       expDate: itemDate,
       dte: itemDte,
+      T,
+      ivRaw: Number(item.impliedVolatility || 0),
       bid,
       ask,
       mid,
@@ -1435,7 +1443,7 @@ function processContracts() {
       openInterest: Number(item.openInterest || 0),
       breakeven: Number(breakeven.toFixed(2))
     };
-    obj.score = scoreContract(obj);
+    obj.score = scoreContract(obj, S, atm[type]);
     list.push(obj);
   };
 
@@ -1459,6 +1467,8 @@ function processContracts() {
   document.getElementById('kpiStrongCount').textContent = list.filter(x => x.score >= 75).length;
   const gfEl = document.getElementById('gammaFlipVal');
   if (gfEl) gfEl.textContent = `$${state.gammaFlip.toFixed(2)}`;
+
+  document.getElementById('staleNote').style.display = (state.marketTime && Date.now() / 1000 - state.marketTime > 1200) ? 'block' : 'none';
 
   renderGammaWalls();
   renderAll();
@@ -1573,7 +1583,12 @@ function renderAll() {
     return state.sortDir === 'asc' ? valA - valB : valB - valA;
   });
 
-  const best = [...state.processed].sort((a, b) => b.score - a.score)[0];
+  const best = [...state.processed].filter(c => c.score > 0).sort((a, b) => b.score - a.score)[0];
+  if (!best) {
+    ['spotName','spotMid','spotBe','spotScore'].forEach(id => document.getElementById(id).textContent = '---');
+    document.getElementById('spotDesc').textContent = 'لا يوجد عقد صالح للتقييم الآن';
+    document.getElementById('spotAnalyzeBtn').onclick = null;
+  }
   if (best) {
     const movePct = (((best.breakeven - state.spotPrice) / state.spotPrice) * 100).toFixed(1);
     document.getElementById('spotName').textContent = `${best.ticker} ${best.type} $${best.strike.toFixed(2)}`;
@@ -1715,6 +1730,16 @@ function setBudgetPct(pct) {
   renderAll();
 }
 
+function pickExpiry(min, max) {
+  const now = Date.now() / 1000;
+  const ts = state.expirations.find(t => { const d = (t + 75600 - now) / 86400; return d > 0 && d >= min && d <= max + 1; });
+  if (!ts) { document.getElementById('kpiActiveExp').textContent = `لا يوجد انتهاء ضمن ${min}-${max} يوم`; return; }
+  const sel = [...document.querySelectorAll('select option')].find(o => o.value === String(ts));
+  if (sel) sel.parentElement.value = String(ts);
+  state.selectedExp = String(ts);
+  fetchOptionsData(String(ts));
+}
+
 function applyPreset(mode) {
   document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
   const activeBtn = document.getElementById('preset_' + mode);
@@ -1732,6 +1757,7 @@ function applyPreset(mode) {
     document.getElementById('volGtOiFilter').checked = false;
     document.getElementById('wallProxFilter').value = '100';
     document.getElementById('maxIvFilter').value = '120';
+    pickExpiry(0, 2);
   } else if (mode === 'swing') {
     document.getElementById('scoreFilter').value = '60';
     document.getElementById('maxSpreadFilter').value = '8';
@@ -1740,6 +1766,7 @@ function applyPreset(mode) {
     document.getElementById('maxIvFilter').value = '55';
     document.getElementById('volGtOiFilter').checked = false;
     document.getElementById('wallProxFilter').value = '100';
+    pickExpiry(14, 30);
   } else if (mode === 'whale') {
     document.getElementById('scoreFilter').value = '0';
     document.getElementById('minVolFilter').value = '500';
@@ -1763,7 +1790,7 @@ function updateRiskCalculator(refContract, budget, slPct) {
   const qty = Math.floor(budget / costPerContract);
   const totalCost = qty * costPerContract;
   const slPrice = Math.max(0.01, refContract.mid * (1 - slPct / 100));
-  const maxLoss = totalCost * (slPct / 100);
+  const maxLoss = totalCost; // أقصى خسارة لشراء الخيار = كامل التكلفة
 
   document.getElementById('calcContracts').textContent = `${qty} عقد`;
   document.getElementById('calcTotalCost').textContent = `$${totalCost.toFixed(0)}`;
