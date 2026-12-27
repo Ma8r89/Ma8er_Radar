@@ -1,4 +1,4 @@
-const CACHE_NAME = 'options-radar-pro-v10';
+const CACHE_NAME = 'options-radar-pro-v11';
 const ASSETS = [
   './',
   './index.html',
@@ -24,27 +24,32 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  const url = event.request.url;
+  const req = event.request;
+  if (req.method !== 'GET') return;
+
+  const url = new URL(req.url);
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
+
   if (
-    url.includes('script.google.com') ||
-    url.includes('tradingview.com') ||
-    url.includes('yahoo') ||
-    url.includes('nasdaq.com') ||
-    url.includes('_t=')
+    url.hostname.includes('script.google.com') ||
+    url.hostname.includes('tradingview.com') ||
+    url.hostname.includes('yahoo') ||
+    url.hostname.includes('nasdaq.com') ||
+    url.searchParams.has('_t')
   ) {
-    event.respondWith(fetch(event.request, { cache: 'no-store' }));
+    event.respondWith(fetch(req, { cache: 'no-store' }));
     return;
   }
 
   event.respondWith(
-    fetch(event.request)
+    fetch(req)
       .then((res) => {
-        if (res && res.status === 200) {
+        if (res && res.status === 200 && url.origin === self.location.origin) {
           const copy = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
         }
         return res;
       })
-      .catch(() => caches.match(event.request).then((cached) => cached || caches.match('./index.html')))
+      .catch(() => caches.match(req).then((cached) => cached || caches.match('./index.html')))
   );
 });
