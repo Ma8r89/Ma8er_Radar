@@ -838,7 +838,7 @@
 
     <!-- Smart Risk & Position Calculator -->
     <div class="calc-box">
-      <div class="calc-title">🧮 حاسبة إدارة رأس المال التفاعلية (Smart Risk &amp; Position Calculator)</div>
+      <div class="calc-title">🧮 حاسبة إدارة رأس المال التفاعلية <span id="calcRefBadge" style="font-size:11px; color:var(--muted); font-weight:600; margin-right:6px;">(محسوبة لأول عقد في الجدول)</span></div>
       <div class="calc-layout">
         <div>
           <div class="filters-grid" style="grid-template-columns: 1fr 1fr;">
@@ -1531,11 +1531,14 @@ function renderGammaWalls() {
   strikes.forEach(k => { maxTotal = Math.max(maxTotal, strikesMap[k].callOI + strikesMap[k].putOI); });
 
   const box = document.getElementById('gammaWallsBox');
+  const closestStrike = strikes.length
+    ? strikes.reduce((best, k) => Math.abs(k - S) < Math.abs(best - S) ? k : best, strikes[0])
+    : null;
   box.innerHTML = strikes.map(k => {
     const { callOI, putOI } = strikesMap[k];
     const cPct = (callOI / maxTotal) * 100;
     const pPct = (putOI / maxTotal) * 100;
-    const isAtm = Math.abs(k - S) < 2.5 ? ' (ATM)' : '';
+    const isAtm = closestStrike !== null && k === closestStrike && Math.abs(k - S) / S <= 0.015 ? ' (ATM)' : '';
     return `
       <div class="wall-row">
         <div class="wall-strike" style="color:${isAtm ? 'var(--gold)' : 'var(--text)'}">$${k.toFixed(2)}${isAtm}</div>
@@ -1637,7 +1640,8 @@ function renderAll() {
     const movePct = (((best.breakeven - state.spotPrice) / state.spotPrice) * 100).toFixed(1);
     document.getElementById('spotName').textContent = `${best.ticker} ${best.type} $${best.strike.toFixed(2)}`;
     document.getElementById('spotExpBadge').textContent = `📅 ينتهي في: ${best.expDate} (${best.dte} يوم)`;
-    document.getElementById('spotDesc').textContent = `يتطلب تحرك السهم بنسبة (${movePct > 0 ? '+' : ''}${movePct}%) للوصول لنقطة التعادل • سيولة: ${best.openInterest.toLocaleString()} عقد مفتوح و${best.volume.toLocaleString()} حجم تداول.`;
+    const neutralWarn = trendDir === 'NEUTRAL' ? ' ⚠️ تنبيه: الاتجاه العام محايد (غير مؤكد).' : '';
+    document.getElementById('spotDesc').textContent = `يتطلب تحرك السهم بنسبة (${movePct > 0 ? '+' : ''}${movePct}%) للوصول لنقطة التعادل • سيولة: ${best.openInterest.toLocaleString()} عقد مفتوح و${best.volume.toLocaleString()} حجم تداول.${neutralWarn}`;
     document.getElementById('spotMid').textContent = `$${best.mid.toFixed(2)}`;
     document.getElementById('spotBe').textContent = `$${best.breakeven.toFixed(2)}`;
     document.getElementById('spotScore').textContent = `${best.score}/100`;
@@ -1852,6 +1856,10 @@ function updateRiskCalculator(refContract, budget, slPct) {
   document.getElementById('calcTotalCost').textContent = `$${totalCost.toFixed(0)}`;
   document.getElementById('calcSlPrice').textContent = `$${slPrice.toFixed(2)}`;
   document.getElementById('calcMaxLoss').textContent = `$${maxLoss.toFixed(0)}`;
+  const refBadge = document.getElementById('calcRefBadge');
+  if (refBadge && refContract && refContract.strike != null) {
+    refBadge.textContent = `(المرجع: ${refContract.ticker || state.ticker} ${refContract.type || ''} $${Number(refContract.strike).toFixed(2)})`;
+  }
 }
 
 function renderSniperCards(contracts, budget) {
