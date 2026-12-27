@@ -309,7 +309,11 @@
     display: inline-flex; align-items: center; gap: 6px;
     background: rgba(245, 158, 11, 0.14); color: var(--gold);
     border: 1px solid rgba(245, 158, 11, 0.4);
-    padding: 4px 10px; border-radius: 99px; font-size: 11px; font-weight: 700;
+    padding: 4px 12px; border-radius: 99px; font-size: 11px; font-weight: 700;
+    max-width: 100%; white-space: nowrap; direction: ltr;
+  }
+  @media (max-width: 640px) {
+    .event-badge { white-space: normal; text-align: center; justify-content: center; border-radius: 12px; }
   }
 
   /* Smart Presets */
@@ -975,15 +979,17 @@
       <h3>🔗 إعدادات الخادم المجاني والذكاء الاصطناعي</h3>
       <button class="btn" onclick="closeModal('settingsModal')">✕ إغلاق</button>
     </div>
-    <div class="field" style="margin-bottom:12px;">
-      <label>رابط Google Apps Script Web App (المجاني)</label>
-      <input type="text" id="gasUrlInput" placeholder="https://script.google.com/macros/s/.../exec">
-    </div>
-    <div class="field" style="margin-bottom:14px;">
-      <label>مفتاح Gemini API المجاني (اختياري للتحليل النصي المتقدم)</label>
-      <input type="password" id="geminiKeyInput" placeholder="AIzaSy...">
-    </div>
-    <button class="btn btn-green" style="width:100%; justify-content:center;" onclick="saveSettings()">💾 حفظ وتفعيل الاتصال الحقيقي</button>
+    <form onsubmit="event.preventDefault(); saveSettings();">
+      <div class="field" style="margin-bottom:12px;">
+        <label>رابط Google Apps Script Web App (المجاني)</label>
+        <input type="text" id="gasUrlInput" placeholder="https://script.google.com/macros/s/.../exec">
+      </div>
+      <div class="field" style="margin-bottom:14px;">
+        <label>مفتاح Gemini API المجاني (اختياري للتحليل النصي المتقدم)</label>
+        <input type="password" id="geminiKeyInput" autocomplete="off" placeholder="AIzaSy...">
+      </div>
+      <button type="submit" class="btn btn-green" style="width:100%; justify-content:center;">💾 حفظ وتفعيل الاتصال الحقيقي</button>
+    </form>
   </div>
 </div>
 
@@ -1029,12 +1035,14 @@
       <button class="btn" onclick="closeModal('pinModal')">✕ إغلاق</button>
     </div>
     <p style="font-size:13px; color:var(--muted); margin:0 0 12px;">أدخل الرقم السري لفتح لوحة التحكم والأقسام المتقدمة.</p>
-    <div class="field">
-      <label>الرقم السري</label>
-      <input type="password" id="pinInput" placeholder="••••" inputmode="numeric" onkeydown="if(event.key==='Enter') verifyPin()">
-    </div>
-    <div id="pinError" class="pin-error">❌ الرقم السري غير صحيح، يرجى المحاولة مرة أخرى.</div>
-    <button class="btn btn-gold" style="width:100%; justify-content:center; margin-top:14px;" onclick="verifyPin()">🔓 فتح القائمة الجانبية</button>
+    <form onsubmit="event.preventDefault(); verifyPin();">
+      <div class="field">
+        <label>الرقم السري</label>
+        <input type="password" id="pinInput" autocomplete="current-password" placeholder="••••" inputmode="numeric">
+      </div>
+      <div id="pinError" class="pin-error">❌ الرقم السري غير صحيح، يرجى المحاولة مرة أخرى.</div>
+      <button type="submit" class="btn btn-gold" style="width:100%; justify-content:center; margin-top:14px;">🔓 فتح القائمة الجانبية</button>
+    </form>
   </div>
 </div>
 
@@ -1072,11 +1080,13 @@
     <!-- Module 2: PIN Management -->
     <div class="drawer-card">
       <div class="drawer-card-title">🔑 إدارة الرقم السري</div>
-      <div class="field" style="margin-bottom:8px;">
-        <label>الرقم السري الجديد</label>
-        <input type="password" id="newPinInput" placeholder="أدخل الرقم الجديد (مثال: 4820)" inputmode="numeric">
-      </div>
-      <button class="btn btn-green" style="width:100%; justify-content:center;" onclick="saveNewPin()">💾 حفظ الرقم السري</button>
+      <form onsubmit="event.preventDefault(); saveNewPin();">
+        <div class="field" style="margin-bottom:8px;">
+          <label>الرقم السري الجديد</label>
+          <input type="password" id="newPinInput" autocomplete="new-password" placeholder="أدخل الرقم الجديد (مثال: 4820)" inputmode="numeric">
+        </div>
+        <button type="submit" class="btn btn-green" style="width:100%; justify-content:center;">💾 حفظ الرقم السري</button>
+      </form>
       <div id="pinSavedMsg" style="display:none; margin-top:8px; font-size:11.5px; color:var(--green); text-align:center; font-weight:700;">✅ تم تحديث الرقم السري وحفظه بنجاح</div>
     </div>
 
@@ -1242,10 +1252,12 @@ async function fetchMarketSentiment() {
       try {
         const url = `${baseUrl}?symbol=${encodeURIComponent(sym)}&_t=${Date.now()}`;
         const res = await fetch(url, { cache: 'no-store' });
+        if (!res.ok) return;
         const d = await res.json();
+        if (!d || d.status === 'error') return;
         const price = Number(d.price || d.spotPrice || d.regularMarketPrice || 0);
         const chg = Number(d.changePercent ?? d.regularMarketChangePercent ?? 0);
-        if (price > 0) formatSentSpan(id, price, chg);
+        if (price > 0) requestAnimationFrame(() => formatSentSpan(id, price, chg));
       } catch (_) {}
     })
   );
@@ -1302,7 +1314,10 @@ async function fetchOptionsData(expTs = '') {
 
     const nowTime = new Date().toLocaleTimeString('ar-SA', { hour12: false });
     const ev = document.getElementById('sentEvent');
-    if (ev) ev.textContent = (data.marketTime ? `⏱ وقت السعر: ${new Date(data.marketTime * 1000).toLocaleString('ar-SA-u-ca-gregory', { hour12: false })}` : `⏱ آخر تحديث: ${nowTime}`);
+    if (ev) {
+      ev.style.direction = 'rtl';
+      ev.textContent = (data.marketTime ? `⏱ وقت السعر: ${new Date(data.marketTime * 1000).toLocaleString('ar-SA-u-ca-gregory', { hour12: false })}` : `⏱ آخر تحديث: ${nowTime}`);
+    }
 
     processContracts();
     fetchMarketSentiment();
