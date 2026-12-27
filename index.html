@@ -671,7 +671,7 @@
 
   <!-- Alert Banner -->
   <div id="simAlert" class="alert-banner" style="display:none;">
-    <span>⚠️ <strong>تنبيه:</strong> التطبيق يعمل حالياً ببيانات تجريبية. تأكد من ربط رابط Google Apps Script الصحيح لجلب بيانات السوق الحقيقية.</span>
+    <span>⚠️ <strong>تنبيه:</strong> تعذر جلب البيانات من الخادم. لا تُعرض أي بيانات تجريبية. </span>
     <button class="btn" onclick="openModal('settingsModal')">ربط الخادم الآن</button>
   </div>
 
@@ -951,14 +951,7 @@
     </div>
   </div>
 
-  <!-- Live Unusual Flow Ticker -->
-  <div class="panel">
-    <div class="panel-header">
-      <h2>🐋 رادار التدفقات الحية غير الاعتيادية (Live Unusual Flow Ticker)</h2>
-      <span style="font-size:12px; color:var(--muted);">الأخضر: شراء عند Ask | الأحمر: بيع عند Bid</span>
-    </div>
-    <div id="liveFlowBox" class="flow-list"></div>
-  </div>
+  
 
   <!-- Footer & Copyright -->
   <footer class="app-footer">
@@ -1269,16 +1262,18 @@ async function fetchMarketSentiment() {
 async function fetchOptionsData(expTs = '') {
   const statusEl = document.getElementById('connStatus');
   const baseUrl = getGasUrl();
+  const reqTicker = state.ticker;
   let queryUrl = `${baseUrl}?symbol=${encodeURIComponent(state.ticker)}&_t=${Date.now()}`;
   if (expTs) queryUrl += `&date=${expTs}`;
 
   try {
     const res = await fetch(queryUrl, { cache: 'no-store' });
     const data = await res.json();
-    if (!data || data.status === 'error' || data.error || (!data.calls && !data.puts)) throw new Error('Invalid data');
+    if (reqTicker !== state.ticker) return;
+    if (!data || data.status === 'error' || data.error || (!data.calls && !data.puts) || !Number(data.price)) throw new Error('Invalid data');
 
     state.isLive = true;
-    state.spotPrice = Number(data.price || data.spotPrice || data.regularMarketPrice || state.spotPrice);
+    state.spotPrice = Number(data.price);
     state.expirations = data.expirationDates || [];
     state.selectedExp = String(data.expirationDate || expTs || (state.expirations[0] || ''));
     state.rawCalls = data.calls || [];
@@ -1302,17 +1297,17 @@ async function fetchOptionsData(expTs = '') {
 
     const nowTime = new Date().toLocaleTimeString('ar-SA', { hour12: false });
     const ev = document.getElementById('sentEvent');
-    if (ev) ev.textContent = `⏱ آخر تحديث: ${nowTime}`;
+    if (ev) ev.textContent = (data.marketTime ? `⏱ وقت السعر: ${new Date(data.marketTime * 1000).toLocaleString('ar-SA-u-ca-gregory', { hour12: false })}` : `⏱ آخر تحديث: ${nowTime}`);
 
     processContracts();
     fetchMarketSentiment();
   } catch (err) {
+    if (reqTicker !== state.ticker) return;
     state.isLive = false;
     document.getElementById('simAlert').style.display = 'flex';
     statusEl.className = 'status-pill';
     statusEl.innerHTML = '<span class="dot"></span><span>غير متصل</span>';
-    generateFallbackData();
-    processContracts();
+    clearData('تعذر جلب البيانات — لا تُعرض أي أرقام');
   }
 }
 
@@ -1344,20 +1339,20 @@ function autoSelectBestExpiry() {
   fetchOptionsData(ideal);
 }
 
-function generateFallbackData() {
-  const base = state.ticker === 'NVDA' ? 141.83 : (state.ticker === 'TSLA' ? 420 : 220);
-  state.spotPrice = base;
-  const nowSec = Math.floor(Date.now() / 1000);
-  state.expirations = [nowSec + 7*86400, nowSec + 14*86400, nowSec + 28*86400];
-  state.selectedExp = String(state.expirations[1]);
-  populateExpirations();
-  state.rawCalls = [];
-  state.rawPuts = [];
-  for (let i = -5; i <= 5; i++) {
-    const strike = Math.round((base + i * 5) / 5) * 5;
-    state.rawCalls.push({ strike, bid: 2.1, ask: 2.25, volume: 1200, openInterest: 4500, impliedVolatility: 0.45, expiration: Number(state.selectedExp) });
-    state.rawPuts.push({ strike, bid: 1.9, ask: 2.05, volume: 950, openInterest: 3800, impliedVolatility: 0.46, expiration: Number(state.selectedExp) });
-  }
+function clearData(msg) {
+  state.rawCalls = []; state.rawPuts = []; state.processed = [];
+  state.callWall = 0; state.putWall = 0;
+  ['kpiPrice','kpiCallWall','kpiPutWall','kpiStrongCount','gammaFlipVal','spotName','spotMid','spotBe','spotScore','sentPcr',
+   'calcContracts','calcTotalCost','calcSlPrice','calcMaxLoss'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.textContent = '---';
+  });
+  document.getElementById('kpiActiveExp').textContent = msg;
+  document.getElementById('spotExpBadge').textContent = '';
+  document.getElementById('spotDesc').textContent = msg;
+  document.getElementById('spotAnalyzeBtn').onclick = null;
+  document.getElementById('gammaWallsBox').innerHTML = '';
+  document.getElementById('sniperCardsBox').innerHTML = '';
+  document.getElementById('contractsBody').innerHTML = `<tr><td colspan="13" style="text-align:center; padding:24px;">${msg}</td></tr>`;
 }
 
 function normCDF(x) {
@@ -1485,7 +1480,7 @@ function renderGammaWalls() {
     }
   });
 
-  const strikes = Object.keys(strikesMap).map(Number).sort((a, b) => b - a).slice(0, 10);
+  const strikes = Object.keys(strikesMap).map(Number).sort((a, b) => Math.abs(a - S) - Math.abs(b - S)).slice(0, 10).sort((a, b) => b - a);
   let maxTotal = 1;
   strikes.forEach(k => { maxTotal = Math.max(maxTotal, strikesMap[k].callOI + strikesMap[k].putOI); });
 
@@ -1624,7 +1619,6 @@ function renderAll() {
   document.getElementById('favCount').textContent = state.favorites.length;
   updateRiskCalculator(filtered[0] || best, budget, slPct);
   renderSniperCards(filtered.slice(0, 3), budget);
-  renderLiveFlow();
 }
 
 function analyzeContract(id) {
@@ -1632,8 +1626,8 @@ function analyzeContract(id) {
   if (!c) return;
   const S = state.spotPrice;
   const dir = c.type === 'CALL' ? 1 : -1;
-  const estUp3 = Math.max(-c.ask, c.mid + dir * (S * 0.03) * Math.abs(c.delta));
-  const estUp6 = Math.max(-c.ask, c.mid + dir * (S * 0.06) * Math.abs(c.delta));
+  const estUp3 = Math.max(0, c.mid + dir * (S * 0.03) * Math.abs(c.delta));
+  const estUp6 = Math.max(0, c.mid + dir * (S * 0.06) * Math.abs(c.delta));
   const estDn3 = Math.max(0.01, c.mid - dir * (S * 0.03) * Math.abs(c.delta));
 
   document.getElementById('anTitle').textContent = `📊 تحليل ${c.ticker} ${c.type} $${c.strike} (${c.expDate})`;
@@ -1790,7 +1784,6 @@ function renderSniperCards(contracts, budget) {
 
   box.innerHTML = contracts.map(c => {
     const isSaved = state.favorites.some(f => f.id === c.id);
-    const hasEarnings = (c.ticker === 'NVDA' || c.ticker === 'TSLA') && c.dte <= 21;
     const highTheta = Math.abs(c.theta) >= 0.08 || c.dte <= 5;
     const scClass = c.score >= 75 ? 'score-high' : (c.score >= 60 ? 'score-mid' : 'score-low');
     return `
@@ -1803,7 +1796,6 @@ function renderSniperCards(contracts, budget) {
           <span class="score-badge ${scClass}">${c.score}</span>
         </div>
         <div class="sc-alerts">
-          ${hasEarnings ? '<span class="sc-alert-red">⚠️ Earnings Alert</span>' : ''}
           ${highTheta ? '<span class="sc-alert-red">⏳ Theta Burn مرتفع</span>' : ''}
         </div>
         <div class="sc-metrics">
@@ -1872,29 +1864,6 @@ function copyShareText() {
     alert('تم نسخ تفاصيل بطاقة الصفقة جاهزة للمشاركة!');
   }
 }
-
-function renderLiveFlow() {
-  const box = document.getElementById('liveFlowBox');
-  if (!box) return;
-  const flows = [
-    { ticker: 'NVDA', type: 'CALL', strike: '$145', side: 'Ask', kind: 'Sweep', val: '$1.42M', time: 'قبل دقيقتين', buy: true },
-    { ticker: 'TSLA', type: 'PUT', strike: '$410', side: 'Bid', kind: 'Block', val: '$890K', time: 'قبل 4 دقائق', buy: false },
-    { ticker: 'SPY', type: 'CALL', strike: '$600', side: 'Ask', kind: 'Sweep', val: '$2.15M', time: 'قبل 6 دقائق', buy: true },
-    { ticker: 'AAPL', type: 'CALL', strike: '$230', side: 'Ask', kind: 'Block', val: '$640K', time: 'قبل 9 دقائق', buy: true },
-    { ticker: 'AMD', type: 'PUT', strike: '$135', side: 'Bid', kind: 'Sweep', val: '$410K', time: 'قبل 12 دقيقة', buy: false }
-  ];
-  box.innerHTML = flows.map(f => `
-    <div class="flow-row ${f.buy ? 'ask-buy' : 'bid-sell'}">
-      <strong style="font-size:13px;">${f.ticker}</strong>
-      <span class="${f.type === 'CALL' ? 'type-call' : 'type-put'}" style="text-align:center;">${f.type} ${f.strike}</span>
-      <span class="flow-badge ${f.kind === 'Sweep' ? 'flow-sweep' : 'flow-block'}">${f.kind}</span>
-      <strong style="color:${f.buy ? 'var(--green)' : 'var(--red)'};">${f.side}</strong>
-      <strong>${f.val}</strong>
-      <span style="color:var(--muted); text-align:left; font-size:11px;">${f.time}</span>
-    </div>
-  `).join('');
-}
-
 
 const DEFAULT_ADMIN_PIN = '2026';
 
