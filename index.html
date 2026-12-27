@@ -1391,6 +1391,7 @@ function clearData(msg) {
   showTrend(null);
   state.rawCalls = []; state.rawPuts = []; state.processed = [];
   state.callWall = 0; state.putWall = 0;
+  const ref = document.getElementById('calcRefBadge'); if (ref) ref.textContent = '';
   ['kpiPrice','kpiCallWall','kpiPutWall','kpiStrongCount','gammaFlipVal','spotName','spotMid','spotBe','spotScore','sentPcr',
    'calcContracts','calcTotalCost','calcSlPrice','calcMaxLoss'].forEach(id => {
     const el = document.getElementById(id); if (el) el.textContent = '---';
@@ -1648,7 +1649,8 @@ function renderAll() {
     if (!trendDir || trendDir === 'NEUTRAL') return true;
     return (trendDir === 'UP' && c.type === 'CALL') || (trendDir === 'DOWN' && c.type === 'PUT');
   };
-  const best = [...state.processed].filter(c => c.score > 0 && isTrendAligned(c)).sort((a, b) => b.score - a.score)[0];
+  const picks = filtered.filter(c => c.score > 0 && isTrendAligned(c)).sort((a, b) => b.score - a.score);
+  const best = picks[0];
   if (!best) {
     ['spotName','spotMid','spotBe','spotScore'].forEach(id => document.getElementById(id).textContent = '---');
     document.getElementById('spotExpBadge').textContent = '';
@@ -1701,8 +1703,8 @@ function renderAll() {
     `;
   }).join('');
   document.getElementById('favCount').textContent = state.favorites.length;
-  updateRiskCalculator(filtered[0] || best, budget, slPct);
-  renderSniperCards(filtered.slice(0, 3), budget);
+  updateRiskCalculator(best, budget, slPct);
+  renderSniperCards(picks.slice(0, 3), budget);
 }
 
 function analyzeContract(id) {
@@ -1819,6 +1821,14 @@ function applyPreset(mode) {
   document.getElementById('advFiltersBox').classList.add('open');
   document.getElementById('advToggleBtn').textContent = '▲ إخفاء فلاتر السيولة واليونانيات المتقدمة';
 
+  ['maxSpreadFilter','minVolFilter','minOiFilter','minDeltaFilter','maxDeltaFilter','maxIvFilter','wallProxFilter','volGtOiFilter'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (el.type === 'checkbox') el.checked = el.defaultChecked;
+    else if (el.tagName === 'SELECT') el.selectedIndex = Math.max(0, [...el.options].findIndex(o => o.defaultSelected));
+    else el.value = el.defaultValue;
+  });
+
   if (mode === 'scalp') {
     document.getElementById('scoreFilter').value = '60';
     document.getElementById('maxSpreadFilter').value = '5';
@@ -1858,6 +1868,8 @@ function applyPreset(mode) {
 function updateRiskCalculator(refContract, budget, slPct) {
   const ask = Number(refContract && refContract.ask);
   const mid = Number(refContract && refContract.mid);
+  const oldBadge = document.getElementById('calcRefBadge');
+  if (oldBadge) oldBadge.textContent = '';
   if (!Number.isFinite(ask) || ask <= 0 || !Number.isFinite(mid) || mid <= 0) {
     document.getElementById('calcContracts').textContent = '0 عقد';
     document.getElementById('calcTotalCost').textContent = '$0';
@@ -1878,6 +1890,7 @@ function updateRiskCalculator(refContract, budget, slPct) {
   document.getElementById('calcSlPrice').textContent = `$${slPrice.toFixed(2)}`;
   document.getElementById('calcMaxLoss').textContent = `$${maxLoss.toFixed(0)}`;
   const refBadge = document.getElementById('calcRefBadge');
+  if (refBadge) refBadge.textContent = '';
   if (refBadge && refContract && refContract.strike != null) {
     refBadge.textContent = `(المرجع: ${refContract.ticker || state.ticker} ${refContract.type || ''} $${Number(refContract.strike).toFixed(2)})`;
   }
