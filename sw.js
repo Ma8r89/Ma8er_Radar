@@ -1,9 +1,9 @@
-const CACHE_NAME = 'options-radar-pro-v4';
+const CACHE_NAME = 'options-radar-pro-v5';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './logo.jpeg'
+  './logo.png'
 ];
 
 self.addEventListener('install', (event) => {
