@@ -792,15 +792,15 @@
       <div class="filters-grid">
         <div class="field">
           <label>أقصى فارق سعري (Spread %) <span class="tip" data-tip="الفرق بين سعر العرض والطلب. كلما قلّ عن 5% كان التنفيذ أفضل.">؟</span></label>
-          <input type="number" id="maxSpreadFilter" value="15" min="1" max="100" step="1" onchange="renderAll()">
+          <input type="number" id="maxSpreadFilter" value="10" min="1" max="100" step="1" onchange="renderAll()">
         </div>
         <div class="field">
           <label>الحد الأدنى للحجم (Min Volume) <span class="tip" data-tip="عدد العقود المتداولة اليوم. يدل على نشاط لحظي.">؟</span></label>
-          <input type="number" id="minVolFilter" value="0" min="0" step="100" onchange="renderAll()">
+          <input type="number" id="minVolFilter" value="100" min="0" step="100" onchange="renderAll()">
         </div>
         <div class="field">
           <label>العقود المفتوحة (Min OI) <span class="tip" data-tip="إجمالي العقود القائمة غير المغلقة. يدل على عمق السيولة.">؟</span></label>
-          <input type="number" id="minOiFilter" value="0" min="0" step="500" onchange="renderAll()">
+          <input type="number" id="minOiFilter" value="250" min="0" step="500" onchange="renderAll()">
         </div>
         <div class="field">
           <label>أقل دلتا (Min |Delta|) <span class="tip" data-tip="حساسية سعر العقد لكل تحرك 1$ في السهم.">؟</span></label>
@@ -812,7 +812,7 @@
         </div>
         <div class="field">
           <label>أقصى تقلب ضمني (Max IV %) <span class="tip" data-tip="توقعات السوق لمدى تذبذب السهم. الارتفاع المفرط يزيد خطر التآكل.">؟</span></label>
-          <input type="number" id="maxIvFilter" value="120" min="5" max="300" step="5" onchange="renderAll()">
+          <input type="number" id="maxIvFilter" value="90" min="5" max="300" step="5" onchange="renderAll()">
         </div>
         <div class="field">
           <label>الموقع السعري (Moneyness) <span class="tip" data-tip="ITM داخل الربح، ATM عند سعر السهم، OTM خارج الربح.">؟</span></label>
@@ -852,9 +852,9 @@
             </div>
           </div>
           <div class="pct-btns">
-            <button type="button" class="pct-btn" onclick="setBudgetPct(25)">25% ($500)</button>
-            <button type="button" class="pct-btn" onclick="setBudgetPct(50)">50% ($1,000)</button>
-            <button type="button" class="pct-btn" onclick="setBudgetPct(100)">100% ($2,000)</button>
+            <button type="button" class="pct-btn" onclick="setBudgetPct(25, this)">25% ($500)</button>
+            <button type="button" class="pct-btn" onclick="setBudgetPct(50, this)">50% ($1,000)</button>
+            <button type="button" class="pct-btn" onclick="setBudgetPct(100, this)">100% ($2,000)</button>
           </div>
         </div>
         <div class="calc-results">
@@ -1345,11 +1345,25 @@ function autoSelectBestExpiry() {
 }
 
 function showTrend(t) {
+  state.trend = (t && typeof t === 'object') ? t : null;
   const box = document.getElementById('trendBox');
-  if (!t) { box.textContent = 'الاتجاه: غير متاح'; box.style.color = ''; return; }
-  const v = { UP: ['📈 صاعد (يوافق CALL)', '#10b981'], DOWN: ['📉 هابط (يوافق PUT)', '#ef4444'], NEUTRAL: ['↔️ محايد — لا أفضلية', '#f59e0b'] }[t.direction];
+  if (!box) return;
+  if (!state.trend) {
+    box.textContent = 'الاتجاه: غير متاح';
+    box.style.color = '';
+    return;
+  }
+  const map = {
+    UP: ['📈 صاعد (يوافق CALL)', '#10b981'],
+    DOWN: ['📉 هابط (يوافق PUT)', '#ef4444'],
+    NEUTRAL: ['↔️ محايد — لا أفضلية', '#f59e0b']
+  };
+  const v = map[state.trend.direction] || ['⚠️ غير محدد', '#94a3b8'];
+  const sma20 = Number.isFinite(Number(state.trend.sma20)) ? `$${Number(state.trend.sma20).toFixed(2)}` : '---';
+  const sma50 = Number.isFinite(Number(state.trend.sma50)) ? `$${Number(state.trend.sma50).toFixed(2)}` : '---';
+  const rs20 = Number.isFinite(Number(state.trend.rs20)) ? `${Number(state.trend.rs20).toFixed(1)}%` : '---';
   box.style.color = v[1];
-  box.innerHTML = `<strong>الاتجاه: ${v[0]}</strong><br><small>متوسط 20: $${t.sma20.toFixed(2)} | متوسط 50: $${t.sma50.toFixed(2)} | مقابل SPY خلال 20 يوم: <bdi dir="ltr">${t.rs20.toFixed(1)}%</bdi></small>`;
+  box.innerHTML = `<strong>الاتجاه: ${v[0]}</strong><br><small>متوسط 20: ${sma20} | متوسط 50: ${sma50} | مقابل SPY خلال 20 يوم: <bdi dir="ltr">${rs20}</bdi></small>`;
 }
 
 function clearData(msg) {
@@ -1377,14 +1391,22 @@ function normCDF(x) {
 }
 
 function calcGreeks(S, K, T, r, sigma, isCall) {
-  T = Math.max(T, 1 / 365);
-  sigma = Math.max(sigma || 0.45, 0.05);
-  const d1 = (Math.log(S / K) + (r + 0.5 * sigma * sigma) * T) / (sigma * Math.sqrt(T));
-  const d2 = d1 - sigma * Math.sqrt(T);
-  const delta = isCall ? normCDF(d1) : normCDF(d1) - 1;
+  const safeT = Math.max(T, 1 / 365);
+  const vol = Math.max(Number(sigma) || 0.45, 0.05);
+  const sqrtT = Math.sqrt(safeT);
+  const d1 = (Math.log(S / K) + (r + 0.5 * vol * vol) * safeT) / (vol * sqrtT);
+  const d2 = d1 - vol * sqrtT;
   const nd1 = (1 / Math.sqrt(2 * Math.PI)) * Math.exp(-0.5 * d1 * d1);
-  const thetaAnnual = -(S * nd1 * sigma) / (2 * Math.sqrt(T)) - (isCall ? r * K * Math.exp(-r * T) * normCDF(d2) : -r * K * Math.exp(-r * T) * normCDF(-d2));
-  return { delta: Number(delta.toFixed(2)), theta: Number((thetaAnnual / 365).toFixed(3)) };
+  const delta = isCall ? normCDF(d1) : normCDF(d1) - 1;
+  const gamma = nd1 / (S * vol * sqrtT);
+  const vega = (S * nd1 * sqrtT) / 100;
+  const thetaAnnual = -(S * nd1 * vol) / (2 * sqrtT) - (isCall ? r * K * Math.exp(-r * safeT) * normCDF(d2) : -r * K * Math.exp(-r * safeT) * normCDF(-d2));
+  return {
+    delta: Number(delta.toFixed(2)),
+    gamma: Number(gamma.toFixed(4)),
+    vega: Number(vega.toFixed(2)),
+    theta: Number((thetaAnnual / 365).toFixed(3))
+  };
 }
 
 // جودة العقد من 100: سيولة 35 + تكلفة 35 + ملاءمة 30. لا يقيس اتجاه السهم.
@@ -1449,6 +1471,8 @@ function processContracts() {
       mid,
       spreadPct: Number(spreadPct.toFixed(1)),
       delta: greeks.delta,
+      gamma: greeks.gamma,
+      vega: greeks.vega,
       theta: greeks.theta,
       iv: Number(((Number(item.impliedVolatility || 0.45)) * 100).toFixed(1)),
       volume: Number(item.volume || 0),
@@ -1595,10 +1619,18 @@ function renderAll() {
     return state.sortDir === 'asc' ? valA - valB : valB - valA;
   });
 
-  const best = [...state.processed].filter(c => c.score > 0).sort((a, b) => b.score - a.score)[0];
+  const trendDir = state.trend ? state.trend.direction : null;
+  const isTrendAligned = (c) => {
+    if (!trendDir || trendDir === 'NEUTRAL') return true;
+    return (trendDir === 'UP' && c.type === 'CALL') || (trendDir === 'DOWN' && c.type === 'PUT');
+  };
+  const best = [...state.processed].filter(c => c.score > 0 && isTrendAligned(c)).sort((a, b) => b.score - a.score)[0];
   if (!best) {
     ['spotName','spotMid','spotBe','spotScore'].forEach(id => document.getElementById(id).textContent = '---');
-    document.getElementById('spotDesc').textContent = 'لا يوجد عقد صالح للتقييم الآن';
+    document.getElementById('spotExpBadge').textContent = '';
+    document.getElementById('spotDesc').textContent = trendDir && trendDir !== 'NEUTRAL'
+      ? `تم حجب الترشيح: لا توجد عقود صالحة توافق الاتجاه الحالي (${trendDir}).`
+      : 'لا يوجد عقد صالح للتقييم الآن';
     document.getElementById('spotAnalyzeBtn').onclick = null;
   }
   if (best) {
@@ -1734,11 +1766,13 @@ function toggleAdvancedFilters() {
   btn.textContent = isOpen ? '▲ إخفاء فلاتر السيولة واليونانيات المتقدمة' : '⚙️ إظهار فلاتر السيولة واليونانيات المتقدمة';
 }
 
-function setBudgetPct(pct) {
-  const amount = Math.round(ACCOUNT_BASE * (pct / 100));
-  document.getElementById('budgetInput').value = amount;
+function setBudgetPct(pct, btnEl) {
+  const safePct = Number(pct) || 0;
+  const amount = Math.max(0, Math.round(ACCOUNT_BASE * (safePct / 100)));
+  const input = document.getElementById('budgetInput');
+  if (input) input.value = amount;
   document.querySelectorAll('.pct-btn').forEach(b => b.classList.remove('active'));
-  if (event && event.target) event.target.classList.add('active');
+  if (btnEl) btnEl.classList.add('active');
   renderAll();
 }
 
@@ -1797,12 +1831,22 @@ function applyPreset(mode) {
 }
 
 function updateRiskCalculator(refContract, budget, slPct) {
-  if (!refContract) return;
-  const costPerContract = refContract.ask * 100;
-  const qty = Math.floor(budget / costPerContract);
+  const ask = Number(refContract && refContract.ask);
+  const mid = Number(refContract && refContract.mid);
+  if (!Number.isFinite(ask) || ask <= 0 || !Number.isFinite(mid) || mid <= 0) {
+    document.getElementById('calcContracts').textContent = '0 عقد';
+    document.getElementById('calcTotalCost').textContent = '$0';
+    document.getElementById('calcSlPrice').textContent = '$0.00';
+    document.getElementById('calcMaxLoss').textContent = '$0';
+    return;
+  }
+  const costPerContract = ask * 100;
+  const safeBudget = Math.max(0, Number(budget) || 0);
+  const qty = Math.floor(safeBudget / costPerContract);
   const totalCost = qty * costPerContract;
-  const slPrice = Math.max(0.01, refContract.mid * (1 - slPct / 100));
-  const maxLoss = totalCost; // أقصى خسارة لشراء الخيار = كامل التكلفة
+  const safeSl = Math.min(95, Math.max(1, Number(slPct) || 30));
+  const slPrice = Math.max(0.01, mid * (1 - safeSl / 100));
+  const maxLoss = totalCost;
 
   document.getElementById('calcContracts').textContent = qty ? `${qty} عقد` : `0 عقد (العقد بـ $${costPerContract.toFixed(0)})`;
   document.getElementById('calcTotalCost').textContent = `$${totalCost.toFixed(0)}`;
@@ -1848,7 +1892,7 @@ function renderSniperCards(contracts, budget) {
             <strong style="color:var(--cyan);" id="simStock_${c.id}">$${S.toFixed(2)}</strong>
           </div>
           <input type="range" min="${minS}" max="${maxS}" step="0.5" value="${S.toFixed(2)}"
-            oninput="updatePnlSim('${c.id}', this.value, ${c.mid}, ${c.delta}, '${c.type}', ${S})">
+            oninput="updatePnlSim('${c.id}', this.value, ${c.mid}, ${c.delta}, '${c.type}', ${S}, ${c.gamma || 0})">
           <div class="pnl-sim-out">
             <span id="simNewOpt_${c.id}">العقد: $${c.mid.toFixed(2)}</span>
             <span id="simPnlPct_${c.id}" style="color:var(--muted);">0.0%</span>
@@ -1863,10 +1907,10 @@ function renderSniperCards(contracts, budget) {
   }).join('');
 }
 
-function updatePnlSim(id, newStockStr, mid, delta, type, baseS) {
+function updatePnlSim(id, newStockStr, mid, delta, type, baseS, gamma = 0) {
   const newS = Number(newStockStr);
   const diff = newS - baseS;
-  const estPrice = Math.max(0.01, mid + diff * delta);
+  const estPrice = Math.max(0.01, mid + (diff * delta) + (0.5 * gamma * diff * diff));
   const pnlPct = ((estPrice - mid) / mid) * 100;
   document.getElementById('simStock_' + id).textContent = '$' + newS.toFixed(2);
   document.getElementById('simNewOpt_' + id).textContent = 'العقد: $' + estPrice.toFixed(2);
