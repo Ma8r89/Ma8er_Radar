@@ -675,6 +675,8 @@
   </div>
 
   <!-- Alert Banner -->
+  <div id="liveClock" style="text-align:center; font-size:13px; margin:8px 0;">---</div>
+  <div id="planBox" style="padding:12px; margin:8px 0; border:2px solid #334155; border-radius:8px;">خطة الدخول: ---</div>
   <div id="trendBox" style="padding:10px; margin:8px 0; border:1px solid #334155; border-radius:8px; text-align:center;">الاتجاه: ---</div>
   <div id="staleNote" style="display:none; padding:10px; margin:8px 0; border:1px solid #f59e0b; border-radius:8px; color:#f59e0b;">⚠️ السوق مغلق أو السعر غير محدّث: الأرقام والسكور للمرجعية فقط.</div>
   <div id="simAlert" class="alert-banner" style="display:none;">
@@ -849,17 +851,12 @@
           <div class="filters-grid" style="grid-template-columns: 1fr 1fr;">
             <div class="field">
               <label>ميزانية الصفقة ($)</label>
-              <input type="number" id="budgetInput" value="500" min="50" step="50" oninput="renderAll()">
+              <input type="number" id="budgetInput" value="" placeholder="اكتب مبلغك ($)" min="0" step="50" oninput="renderAll()">
             </div>
             <div class="field">
               <label>وقف الخسارة (Stop Loss %)</label>
               <input type="number" id="slPctInput" value="30" min="5" max="90" step="5" oninput="renderAll()">
             </div>
-          </div>
-          <div class="pct-btns">
-            <button type="button" class="pct-btn" onclick="setBudgetPct(25, this)">25% ($500)</button>
-            <button type="button" class="pct-btn" onclick="setBudgetPct(50, this)">50% ($1,000)</button>
-            <button type="button" class="pct-btn" onclick="setBudgetPct(100, this)">100% ($2,000)</button>
           </div>
         </div>
         <div class="calc-results">
@@ -1271,7 +1268,7 @@ async function fetchMarketSentiment() {
   const pcrEl = document.getElementById('sentPcr');
   if (pcrEl && totalCallVol > 0) {
     const pcr = totalPutVol / totalCallVol;
-    pcrEl.textContent = `${pcr.toFixed(2)} (${pcr < 0.9 ? 'صعودي' : pcr > 1.1 ? 'هجومي/هابط' : 'محايد'})`;
+    pcrEl.textContent = `${pcr.toFixed(2)} (${pcr < 0.9 ? 'صعودي' : pcr > 1.1 ? 'ميل للـ Puts' : 'محايد'})`;
     pcrEl.className = pcr < 0.9 ? 'sent-val-up' : pcr > 1.1 ? 'sent-val-down' : 'sent-val-gold';
   }
 }
@@ -1391,6 +1388,8 @@ function clearData(msg) {
   showTrend(null);
   state.rawCalls = []; state.rawPuts = []; state.processed = [];
   state.callWall = 0; state.putWall = 0;
+  state.picks = []; state.marketTime = 0;
+  setTimeout(renderPlan, 0);
   const ref = document.getElementById('calcRefBadge'); if (ref) ref.textContent = '';
   ['kpiPrice','kpiCallWall','kpiPutWall','kpiStrongCount','gammaFlipVal','spotName','spotMid','spotBe','spotScore','sentPcr',
    'calcContracts','calcTotalCost','calcSlPrice','calcMaxLoss'].forEach(id => {
@@ -1486,6 +1485,7 @@ function processContracts() {
       strike,
       expDate: itemDate,
       dte: itemDte,
+      expTs: itemExpTs,
       T,
       ivRaw: Number(item.impliedVolatility || 0),
       bid,
@@ -1591,7 +1591,7 @@ function renderAll() {
   const typeF = document.getElementById('typeFilter').value;
   const scoreF = Number(document.getElementById('scoreFilter').value);
   const maxPriceF = Number(document.getElementById('maxPriceFilter').value) || 999;
-  const budget = Number(document.getElementById('budgetInput').value) || 500;
+  const budget = Math.max(0, Number(document.getElementById('budgetInput').value) || 0);
 
   const maxSpreadF = Number(document.getElementById('maxSpreadFilter')?.value) || 100;
   const minVolF = Number(document.getElementById('minVolFilter')?.value) || 0;
@@ -1649,7 +1649,7 @@ function renderAll() {
     if (!trendDir || trendDir === 'NEUTRAL') return true;
     return (trendDir === 'UP' && c.type === 'CALL') || (trendDir === 'DOWN' && c.type === 'PUT');
   };
-  const picks = filtered.filter(c => c.score > 0 && isTrendAligned(c)).sort((a, b) => b.score - a.score);
+  const picks = filtered.filter(c => c.score > 0 && isTrendAligned(c) && Math.abs(c.delta) <= 0.8 && (!budget || c.ask * 100 <= budget)).sort((a, b) => b.score - a.score);
   const best = picks[0];
   if (!best) {
     ['spotName','spotMid','spotBe','spotScore'].forEach(id => document.getElementById(id).textContent = '---');
@@ -1704,6 +1704,11 @@ function renderAll() {
   }).join('');
   document.getElementById('favCount').textContent = state.favorites.length;
   updateRiskCalculator(best, budget, slPct);
+  if (!budget) {
+    ['calcContracts','calcTotalCost','calcMaxLoss'].forEach(id => document.getElementById(id).textContent = '---');
+  }
+  state.picks = picks;
+  renderPlan();
   renderSniperCards(picks.slice(0, 3), budget);
 }
 
@@ -2090,7 +2095,55 @@ function lockAdminSession() {
 }
 
 let autoRefreshTimer;
+function usMarketOpen() {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+    .formatToParts(new Date()).map(x => [x.type, x.value]));
+  const m = Number(p.hour) * 60 + Number(p.minute);
+  return !['Sat', 'Sun'].includes(p.weekday) && m >= 570 && m < 960;
+}
+const priceAge = () => state.marketTime ? Math.max(0, Math.floor(Date.now() / 1000 - state.marketTime)) : null;
+const isLivePrice = () => usMarketOpen() && priceAge() !== null && priceAge() <= 1200;
+
+function renderPlan() {
+  const box = document.getElementById('planBox');
+  if (!box) return;
+  const budget = Number(document.getElementById('budgetInput').value) || 0;
+  const dir = state.trend && state.trend.direction;
+  const c = (state.picks || []).find(x => x.score >= 75 && x.dte >= 7 && x.ask * 100 <= budget);
+  const why = [];
+  if (!isLivePrice()) why.push('السوق مغلق أو السعر قديم');
+  if (dir !== 'UP' && dir !== 'DOWN') why.push('لا يوجد اتجاه واضح');
+  if (!budget) why.push('اكتب مبلغ الصفقة في الحاسبة');
+  else if (!c) why.push('لا يوجد عقد: سكور 75+، انتهاء 7 أيام فأكثر، دلتا حتى 0.80، وضمن مبلغك');
+  if (why.length) {
+    box.style.borderColor = '#ef4444';
+    box.innerHTML = `<strong>⛔ خطة الدخول: لا تدخل</strong><br><small>${why.join(' • ')}</small>`;
+    return;
+  }
+  const qty = Math.floor(budget / (c.ask * 100));
+  const exit = new Date((c.expTs - 5 * 86400) * 1000).toISOString().slice(0, 10);
+  box.style.borderColor = '#10b981';
+  box.innerHTML = `<strong>✅ استوفى الشروط: <bdi dir="ltr">${state.ticker} ${c.type} $${c.strike}</bdi> (سكور ${c.score})</strong><br>
+    دخول بأمر محدد قرب <bdi dir="ltr">$${c.mid.toFixed(2)}</bdi> ولا تتجاوز <bdi dir="ltr">$${c.ask.toFixed(2)}</bdi> • الكمية ${qty}<br>
+    وقف الخسارة <bdi dir="ltr">$${(c.mid * 0.7).toFixed(2)}</bdi> (-30%) • الهدف <bdi dir="ltr">$${(c.mid * 1.5).toFixed(2)}</bdi> (+50%) • اخرج قبل <bdi dir="ltr">${exit}</bdi><br>
+    <small>أقصى خسارة ممكنة <bdi dir="ltr">$${(qty * c.ask * 100).toFixed(0)}</bdi> (كامل التكلفة). قواعد آلية وليست توصية.</small>`;
+}
+
+function tickClock() {
+  const el = document.getElementById('liveClock');
+  if (!el) return;
+  const now = new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Riyadh' });
+  const a = priceAge();
+  const age = a === null ? '---' : a < 60 ? `${a} ثانية` : a < 3600 ? `${Math.floor(a / 60)} دقيقة` : `${Math.floor(a / 3600)} ساعة`;
+  el.innerHTML = `🕒 الرياض <bdi dir="ltr">${now}</bdi> • السوق الأمريكي: ${usMarketOpen() ? '🟢 وقت التداول' : '🔴 مغلق'} • عمر السعر: ${age}`;
+  document.getElementById('staleNote').style.display = (a !== null && !isLivePrice()) ? 'block' : 'none';
+}
+
 window.addEventListener('DOMContentLoaded', () => {
+  tickClock();
+  renderPlan();
+  setInterval(tickClock, 1000);
+  setInterval(renderPlan, 15000);
   syncAdminUI();
   loadTradingView('NVDA');
   fetchOptionsData();
