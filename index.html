@@ -681,7 +681,6 @@
   <div id="staleNote" style="display:none; padding:10px; margin:8px 0; border:1px solid #f59e0b; border-radius:8px; color:#f59e0b;">⚠️ السوق مغلق أو السعر غير محدّث: الأرقام والسكور للمرجعية فقط.</div>
   <div id="simAlert" class="alert-banner" style="display:none;">
     <span>⚠️ <strong>تنبيه:</strong> تعذر جلب البيانات من الخادم. لا تُعرض أي بيانات تجريبية. </span>
-    <button class="btn" onclick="openModal('settingsModal')">ربط الخادم الآن</button>
   </div>
 
   <!-- Ticker Bar -->
@@ -737,7 +736,7 @@
   <div class="panel" id="sniperSectionPanel">
     <div class="panel-header">
       <h2>🎯 فلاتر الاقتناص وحاسبة إدارة رأس المال</h2>
-      <button class="btn btn-gold" onclick="autoSelectBestExpiry()">✨ اقتناص تلقائي لأفضل تاريخ</button>
+      <button class="btn" onclick="resetFilters()">↺ إعادة تعيين الفلاتر</button>
     </div>
 
     <!-- Smart Presets -->
@@ -849,6 +848,11 @@
       <div class="calc-layout">
         <div>
           <div class="filters-grid" style="grid-template-columns: 1fr 1fr;">
+            <div style="grid-column:1/-1; font-size:12px;">
+              <select id="sizeMode" onchange="renderAll()"><option value="budget">حسب ميزانية الصفقة</option><option value="risk">حسب المخاطرة (المبلغ = رأس المال)</option></select>
+              مخاطرة %: <input type="number" id="riskPctInput" value="1" min="0.1" max="100" step="0.5" style="width:70px" oninput="renderAll()">
+              <div>الدخول والتعادل والوقف والحجم على Mid. التنفيذ الفعلي قد يختلف، راجع Bid/Ask.</div>
+            </div>
             <div class="field">
               <label>ميزانية الصفقة ($)</label>
               <input type="number" id="budgetInput" value="" placeholder="اكتب مبلغك ($)" min="0" step="50" oninput="renderAll()">
@@ -873,8 +877,8 @@
             <strong style="color:var(--gold);" id="calcSlPrice">$0.00</strong>
           </div>
           <div class="calc-res-card">
-            <span>أقصى خسارة متوقعة ($)</span>
-            <strong style="color:var(--red);" id="calcMaxLoss">$0.00</strong>
+            <span>أقصى خسارة نظرية (كامل التكلفة)</span>
+            <strong style="color:var(--red);" id="calcMaxLoss">—</strong><div style="margin-top:6px; font-size:11px;">خسارة الوقف المتوقعة: <strong id="calcSlLoss">—</strong></div>
           </div>
         </div>
       </div>
@@ -887,6 +891,7 @@
       <h2>🎯 نتائج الاقتناص وبطاقات العقود الذكية (Sniper Results &amp; P&amp;L Simulator)</h2>
       <span style="font-size:12px; color:var(--muted);">أفضل 3 عقود مطابقة للفلاتر مع محاكي الربح والخسارة</span>
     </div>
+    <div id="pickNote" style="font-size:12px; color:var(--gold); margin-bottom:8px;"></div>
     <div id="sniperCardsBox" class="sniper-cards-grid"></div>
   </div>
 
@@ -938,7 +943,7 @@
             <th class="no-sort">حفظ</th>
             <th onclick="sortBy('score')">التقييم <span id="sort_score" class="sort-arrow">▼</span></th>
             <th onclick="sortBy('type')">النوع <span id="sort_type" class="sort-arrow"></span></th>
-            <th onclick="sortBy('dte')">الانتهاء (DTE) <span id="sort_dte" class="sort-arrow"></span></th>
+            <th onclick="sortBy('dte')"><span title="DTE: أيام تقويمية حتى الانتهاء">الانتهاء (DTE)</span> <span id="sort_dte" class="sort-arrow"></span></th>
             <th onclick="sortBy('strike')">السترايك <span id="sort_strike" class="sort-arrow"></span></th>
             <th onclick="sortBy('ask')">العرض / الطلب <span id="sort_ask" class="sort-arrow"></span></th>
             <th onclick="sortBy('spreadPct')">الفارق % <span id="sort_spreadPct" class="sort-arrow"></span></th>
@@ -980,11 +985,7 @@
     <form onsubmit="event.preventDefault(); saveSettings();">
       <div class="field" style="margin-bottom:12px;">
         <label>رابط Google Apps Script Web App (المجاني)</label>
-        <input type="text" id="gasUrlInput" placeholder="https://script.google.com/macros/s/.../exec">
-      </div>
-      <div class="field" style="margin-bottom:14px;">
-        <label>مفتاح Gemini API المجاني (اختياري للتحليل النصي المتقدم)</label>
-        <input type="password" id="geminiKeyInput" autocomplete="off" placeholder="AIzaSy...">
+        <input type="password" id="gasUrlInput" placeholder="https://script.google.com/macros/s/.../exec">
       </div>
       <button type="submit" class="btn btn-green" style="width:100%; justify-content:center;">💾 حفظ وتفعيل الاتصال الحقيقي</button>
     </form>
@@ -1155,7 +1156,6 @@ function getGasUrl() {
 function openModal(id) {
   if (id === 'settingsModal') {
     document.getElementById('gasUrlInput').value = localStorage.getItem('nvda_gas_url') || '';
-    document.getElementById('geminiKeyInput').value = localStorage.getItem('nvda_gemini_key') || '';
   }
   if (id === 'favModal') renderFavorites();
   document.getElementById(id).classList.add('open');
@@ -1164,16 +1164,15 @@ function closeModal(id) { document.getElementById(id).classList.remove('open'); 
 
 function saveSettings() {
   const url = document.getElementById('gasUrlInput').value.trim();
-  const key = document.getElementById('geminiKeyInput').value.trim();
   if (url) localStorage.setItem('nvda_gas_url', url);
-  if (key) localStorage.setItem('nvda_gemini_key', key);
   closeModal('settingsModal');
   fetchOptionsData();
 }
 
 function changeTicker(sym) {
-  const clean = (sym || 'NVDA').trim().toUpperCase();
-  if (!clean) return;
+  const clean = (sym || '').trim().toUpperCase();
+  const box = document.getElementById('tickerInput');
+  if (!clean) { box.placeholder = '⚠️ اكتب رمز السهم أولاً'; box.focus(); return; }
   state.ticker = clean;
   state.selectedExp = '';
   document.getElementById('tickerInput').value = clean;
@@ -1225,8 +1224,8 @@ function formatExpDate(ts) {
 
 function calcDTE(ts) {
   if (!ts) return 14;
-  const now = Date.now() / 1000;
-  return Math.max(0, Math.round((ts - now) / 86400));
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
+  return Math.max(0, Math.floor(ts / 86400) - Math.floor(Date.parse(today) / 86400000));
 }
 
 function formatSentSpan(elId, price, chgPct) {
@@ -1277,6 +1276,9 @@ async function fetchOptionsData(expTs = '') {
   const statusEl = document.getElementById('connStatus');
   const baseUrl = getGasUrl();
   const reqTicker = state.ticker;
+  const seq = state.seq = (state.seq || 0) + 1;
+  const key = `${reqTicker}|${expTs || state.selectedExp}`;
+  if (key !== state.shownKey) { state.shownKey = ''; clearData(`⏳ جارٍ تحميل ${reqTicker.replace(/[<>&"']/g, '')}…`); }
   let queryUrl = `${baseUrl}?symbol=${encodeURIComponent(state.ticker)}&_t=${Date.now()}`;
   if (expTs) queryUrl += `&date=${expTs}`;
 
@@ -1284,7 +1286,8 @@ async function fetchOptionsData(expTs = '') {
   queryUrl += (queryUrl.includes('?') ? '&' : '?') + 'trend=1';
     const res = await fetch(queryUrl, { cache: 'no-store' });
     const data = await res.json();
-    if (reqTicker !== state.ticker) return;
+    if (seq !== state.seq) return;
+    if (data && data.status === 'error') throw new Error(data.message || '');
     if (!data || data.status === 'error' || data.error || (!data.calls && !data.puts) || !Number(data.price)) throw new Error('Invalid data');
 
     state.isLive = true;
@@ -1322,15 +1325,18 @@ async function fetchOptionsData(expTs = '') {
       ev.textContent = `⏱ وقت السعر: ${mktStr} • جُلب: ${nowTime}`;
     }
 
+    state.shownKey = `${reqTicker}|${state.selectedExp}`;
     processContracts();
     fetchMarketSentiment();
   } catch (err) {
-    if (reqTicker !== state.ticker) return;
+    if (seq !== state.seq) return;
+    state.shownKey = '';
     state.isLive = false;
-    document.getElementById('simAlert').style.display = 'flex';
+    const unknown = /رمز|سعر للرمز|HTTP 404|Invalid data/.test(err.message);
+    document.getElementById('simAlert').style.display = unknown ? 'none' : 'flex';
     statusEl.className = 'status-pill';
     statusEl.innerHTML = '<span class="dot"></span><span>غير متصل</span>';
-    clearData('تعذر جلب البيانات — لا تُعرض أي أرقام');
+    clearData(unknown ? 'الرمز غير موجود أو لا توجد له سلسلة خيارات' : 'تعذر جلب البيانات — لا تُعرض أي أرقام');
   }
 }
 
@@ -1476,7 +1482,7 @@ function processContracts() {
     const itemDte = calcDTE(itemExpTs);
     const T = Math.max(0, itemExpTs + 75600 - Date.now() / 1000) / 86400 / 365;
     const greeks = calcGreeks(S, strike, Math.max(T, 1 / 8760), 0.045, Number(item.impliedVolatility || 0.45), type === 'CALL');
-    const breakeven = type === 'CALL' ? strike + ask : strike - ask;
+    const breakeven = type === 'CALL' ? strike + mid : strike - mid;
 
     const obj = {
       id: `${state.ticker}_${itemDate}_${type}_${strike}`,
@@ -1632,7 +1638,7 @@ function renderAll() {
     return true;
   }).map(c => ({
     ...c,
-    qty: Math.floor(budget / (c.ask * 100))
+    qty: sizeFor(c, budget)
   }));
 
   filtered.sort((a, b) => {
@@ -1649,7 +1655,7 @@ function renderAll() {
     if (!trendDir || trendDir === 'NEUTRAL') return true;
     return (trendDir === 'UP' && c.type === 'CALL') || (trendDir === 'DOWN' && c.type === 'PUT');
   };
-  const picks = filtered.filter(c => c.score > 0 && isTrendAligned(c) && Math.abs(c.delta) <= 0.8 && (!budget || c.ask * 100 <= budget)).sort((a, b) => b.score - a.score);
+  const picks = filtered.filter(c => c.score > 0 && isTrendAligned(c) && Math.abs(c.delta) <= 0.8 && (!budget || sizeFor(c, budget) > 0)).sort((a, b) => b.score - a.score);
   const best = picks[0];
   if (!best) {
     ['spotName','spotMid','spotBe','spotScore'].forEach(id => document.getElementById(id).textContent = '---');
@@ -1680,7 +1686,7 @@ function renderAll() {
   tbody.innerHTML = filtered.map(c => {
     const scClass = c.score >= 75 ? 'score-high' : (c.score >= 60 ? 'score-mid' : 'score-low');
     const isSaved = state.favorites.some(f => f.id === c.id);
-    const contractCost = Math.round(c.ask * 100);
+    const contractCost = Math.round(c.mid * 100);
     return `
       <tr>
         <td><button class="star-btn ${isSaved ? 'saved' : ''}" onclick="toggleFav('${c.id}')">★</button></td>
@@ -1708,6 +1714,9 @@ function renderAll() {
     ['calcContracts','calcTotalCost','calcMaxLoss'].forEach(id => document.getElementById(id).textContent = '---');
   }
   state.picks = picks;
+  const top = [...state.processed].sort((a, b) => b.score - a.score)[0];
+  document.getElementById('pickNote').textContent = budget ? 'أفضل العقود ضمن ميزانيتك' + (top && top.score > (picks[0]?.score || 0)
+    ? ` • الأعلى خارج الترشيح (ميزانية/فلاتر/اتجاه/دلتا): ${top.type} $${top.strike} بسكور ${top.score}` : '') : '';
   renderPlan();
   renderSniperCards(picks.slice(0, 3), budget);
 }
@@ -1818,6 +1827,28 @@ function pickExpiry(min, max) {
   fetchOptionsData(String(ts));
 }
 
+function resetDefaults() {
+  ['maxSpreadFilter','minVolFilter','minOiFilter','minDeltaFilter','maxDeltaFilter','maxIvFilter','wallProxFilter','volGtOiFilter'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (el.type === 'checkbox') el.checked = el.defaultChecked;
+    else if (el.tagName === 'SELECT') el.selectedIndex = Math.max(0, [...el.options].findIndex(o => o.defaultSelected));
+    else el.value = el.defaultValue;
+  });
+}
+
+function resetFilters() {
+  resetDefaults();
+  ['typeFilter','scoreFilter','maxPriceFilter','moneynessFilter'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (el.tagName === 'SELECT') el.selectedIndex = Math.max(0, [...el.options].findIndex(o => o.defaultSelected));
+    else el.value = el.defaultValue;
+  });
+  document.querySelectorAll('.preset-card, .preset-btn').forEach(p => p.classList.remove('active'));
+  renderAll();
+}
+
 function applyPreset(mode) {
   document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
   const activeBtn = document.getElementById('preset_' + mode);
@@ -1826,13 +1857,7 @@ function applyPreset(mode) {
   document.getElementById('advFiltersBox').classList.add('open');
   document.getElementById('advToggleBtn').textContent = '▲ إخفاء فلاتر السيولة واليونانيات المتقدمة';
 
-  ['maxSpreadFilter','minVolFilter','minOiFilter','minDeltaFilter','maxDeltaFilter','maxIvFilter','wallProxFilter','volGtOiFilter'].forEach(id => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    if (el.type === 'checkbox') el.checked = el.defaultChecked;
-    else if (el.tagName === 'SELECT') el.selectedIndex = Math.max(0, [...el.options].findIndex(o => o.defaultSelected));
-    else el.value = el.defaultValue;
-  });
+  resetDefaults();
 
   if (mode === 'scalp') {
     document.getElementById('scoreFilter').value = '60';
@@ -1870,36 +1895,37 @@ function applyPreset(mode) {
   renderAll();
 }
 
-function updateRiskCalculator(refContract, budget, slPct) {
-  const ask = Number(refContract && refContract.ask);
-  const mid = Number(refContract && refContract.mid);
-  const oldBadge = document.getElementById('calcRefBadge');
-  if (oldBadge) oldBadge.textContent = '';
-  if (!Number.isFinite(ask) || ask <= 0 || !Number.isFinite(mid) || mid <= 0) {
-    document.getElementById('calcContracts').textContent = '0 عقد';
-    document.getElementById('calcTotalCost').textContent = '$0';
-    document.getElementById('calcSlPrice').textContent = '$0.00';
-    document.getElementById('calcMaxLoss').textContent = '$0';
-    return;
-  }
-  const costPerContract = ask * 100;
-  const safeBudget = Math.max(0, Number(budget) || 0);
-  const qty = Math.floor(safeBudget / costPerContract);
-  const totalCost = qty * costPerContract;
-  const safeSl = Math.min(95, Math.max(1, Number(slPct) || 30));
-  const slPrice = Math.max(0.01, mid * (1 - safeSl / 100));
-  const maxLoss = totalCost;
-
-  document.getElementById('calcContracts').textContent = qty ? `${qty} عقد` : `0 عقد (العقد بـ $${costPerContract.toFixed(0)})`;
-  document.getElementById('calcTotalCost').textContent = `$${totalCost.toFixed(0)}`;
-  document.getElementById('calcSlPrice').textContent = `$${slPrice.toFixed(2)}`;
-  document.getElementById('calcMaxLoss').textContent = `$${maxLoss.toFixed(0)}`;
-  const refBadge = document.getElementById('calcRefBadge');
-  if (refBadge) refBadge.textContent = '';
-  if (refBadge && refContract && refContract.strike != null) {
-    refBadge.textContent = `(المرجع: ${refContract.ticker || state.ticker} ${refContract.type || ''} $${Number(refContract.strike).toFixed(2)})`;
-  }
+function updateRiskCalculator(ref, budget, slPct) {
+  const set = (id, t) => { document.getElementById(id).textContent = t; };
+  const riskMode = document.getElementById('sizeMode').value === 'risk';
+  const sl = Number(document.getElementById('slPctInput').value);
+  const capital = Number(document.getElementById('budgetInput').value);
+  const riskPct = Number(document.getElementById('riskPctInput').value);
+  ['calcContracts','calcTotalCost','calcSlPrice','calcSlLoss','calcMaxLoss','calcRefBadge'].forEach(id => set(id, '—'));
+  if (!(sl >= 1 && sl <= 100)) return set('calcContracts', 'الوقف يجب أن يكون بين 1% و100%');
+  if (!(capital > 0)) return set('calcContracts', '— أدخل ميزانيتك (أكبر من صفر)');
+  if (riskMode && !(riskPct > 0 && riskPct <= 100)) return set('calcContracts', 'نسبة المخاطرة بين 0 و100%');
+  if (!ref || !(ref.mid > 0)) return set('calcContracts', '— لا يوجد عقد مرجعي');
+  const unit = ref.mid * 100;
+  const qty = sizeFor(ref, capital);
+  set('calcContracts', qty ? `${qty} عقد` : `لا يكفي (العقد $${unit.toFixed(0)})`);
+  set('calcTotalCost', `$${(qty * unit).toFixed(0)}`);
+  set('calcSlPrice', `$${(ref.mid * (1 - sl / 100)).toFixed(2)}`);
+  set('calcSlLoss', `$${(qty * unit * sl / 100).toFixed(0)}`);
+  set('calcMaxLoss', `$${(qty * unit).toFixed(0)}`);
+  set('calcRefBadge', `(المرجع: ${state.ticker} ${ref.type} $${ref.strike} • دخول Mid $${ref.mid.toFixed(2)})`);
 }
+
+function sizeFor(c, capital) {
+  const unit = c.mid * 100;
+  if (!(capital > 0) || !(unit > 0)) return 0;
+  const byCash = Math.floor(capital / unit);
+  if (document.getElementById('sizeMode').value !== 'risk') return byCash;
+  const sl = Number(document.getElementById('slPctInput').value) / 100;
+  const risk = capital * Number(document.getElementById('riskPctInput').value) / 100;
+  return sl > 0 && risk > 0 ? Math.min(byCash, Math.floor(risk / (unit * sl) + 1e-9)) : 0;
+}
+
 
 function renderSniperCards(contracts, budget) {
   const box = document.getElementById('sniperCardsBox');
@@ -2109,7 +2135,7 @@ function renderPlan() {
   if (!box) return;
   const budget = Number(document.getElementById('budgetInput').value) || 0;
   const dir = state.trend && state.trend.direction;
-  const c = (state.picks || []).find(x => x.score >= 75 && x.dte >= 7 && x.ask * 100 <= budget);
+  const c = (state.picks || []).find(x => x.score >= 75 && x.dte >= 7 && sizeFor(x, budget) > 0);
   const why = [];
   if (!isLivePrice()) why.push('السوق مغلق أو السعر قديم');
   if (dir !== 'UP' && dir !== 'DOWN') why.push('لا يوجد اتجاه واضح');
@@ -2120,13 +2146,13 @@ function renderPlan() {
     box.innerHTML = `<strong>⛔ خطة الدخول: لا تدخل</strong><br><small>${why.join(' • ')}</small>`;
     return;
   }
-  const qty = Math.floor(budget / (c.ask * 100));
+  const qty = sizeFor(c, budget);
   const exit = new Date((c.expTs - 5 * 86400) * 1000).toISOString().slice(0, 10);
   box.style.borderColor = '#10b981';
   box.innerHTML = `<strong>✅ استوفى الشروط: <bdi dir="ltr">${state.ticker} ${c.type} $${c.strike}</bdi> (سكور ${c.score})</strong><br>
     دخول بأمر محدد قرب <bdi dir="ltr">$${c.mid.toFixed(2)}</bdi> ولا تتجاوز <bdi dir="ltr">$${c.ask.toFixed(2)}</bdi> • الكمية ${qty}<br>
     وقف الخسارة <bdi dir="ltr">$${(c.mid * 0.7).toFixed(2)}</bdi> (-30%) • الهدف <bdi dir="ltr">$${(c.mid * 1.5).toFixed(2)}</bdi> (+50%) • اخرج قبل <bdi dir="ltr">${exit}</bdi><br>
-    <small>أقصى خسارة ممكنة <bdi dir="ltr">$${(qty * c.ask * 100).toFixed(0)}</bdi> (كامل التكلفة). قواعد آلية وليست توصية.</small>`;
+    <small>الأساس Mid • أقصى خسارة نظرية <bdi dir="ltr">$${(qty * c.mid * 100).toFixed(0)}</bdi> (كامل التكلفة). قواعد آلية وليست توصية.</small>`;
 }
 
 function tickClock() {
@@ -2140,6 +2166,8 @@ function tickClock() {
 }
 
 window.addEventListener('DOMContentLoaded', () => {
+  localStorage.removeItem('nvda_gemini_key');
+  document.getElementById('tickerInput').addEventListener('keydown', e => { if (e.key === 'Enter') changeTicker(e.target.value); });
   tickClock();
   renderPlan();
   setInterval(tickClock, 1000);
@@ -2154,22 +2182,3 @@ window.addEventListener('DOMContentLoaded', () => {
 });
 
 // شاشة الترحيب لمدة 3 ثوانٍ عند فتح التطبيق المثبّت فقط
-(function() {
-  const splash = document.getElementById('appSplash');
-  if (!splash) return;
-  const isApp = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-  if (!isApp) {
-    splash.remove();
-    return;
-  }
-  splash.style.display = 'flex';
-  window.addEventListener('load', () => {
-    setTimeout(() => {
-      splash.classList.add('hide');
-      setTimeout(() => splash.remove(), 550);
-    }, 3000);
-  });
-})();
-</script>
-</body>
-</html>
