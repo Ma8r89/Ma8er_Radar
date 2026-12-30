@@ -1590,11 +1590,23 @@ function renderGammaWalls() {
   let maxTotal = 1;
   strikes.forEach(k => { maxTotal = Math.max(maxTotal, strikesMap[k].callOI + strikesMap[k].putOI); });
 
+  // حساب Max Pain لتاريخ الانتهاء النشط فقط
+  const allK = [...new Set([...state.rawCalls.map(c => Number(c.strike)), ...state.rawPuts.map(p => Number(p.strike))])].filter(k => k > 0);
+  let maxPain = null, minPainVal = Infinity;
+  allK.forEach(p => {
+    let pain = 0;
+    state.rawCalls.forEach(c => { pain += Math.max(0, p - Number(c.strike)) * Number(c.openInterest || 0) * 100; });
+    state.rawPuts.forEach(pt => { pain += Math.max(0, Number(pt.strike) - p) * Number(pt.openInterest || 0) * 100; });
+    if (pain < minPainVal) { minPainVal = pain; maxPain = p; }
+  });
+  state.maxPain = maxPain;
+
   const box = document.getElementById('gammaWallsBox');
   const closestStrike = strikes.length
     ? strikes.reduce((best, k) => Math.abs(k - S) < Math.abs(best - S) ? k : best, strikes[0])
     : null;
-  box.innerHTML = strikes.map(k => {
+  const mpBar = maxPain ? `<div style="font-size:12px; color:var(--cyan); margin-bottom:10px;">🎯 <strong>Max Pain (تقدير لهذا الانتهاء فقط):</strong> <bdi dir="ltr">$${maxPain.toFixed(2)}</bdi> • لا يُعد ضماناً للإغلاق.</div>` : '';
+  box.innerHTML = mpBar + strikes.map(k => {
     const { callOI, putOI } = strikesMap[k];
     const cPct = (callOI / maxTotal) * 100;
     const pPct = (putOI / maxTotal) * 100;
@@ -1755,38 +1767,79 @@ function renderAll() {
     : picks.slice(0, 3), budget);
 }
 
+function estimateOptionPrice(c, newS, daysPassed = 0) {
+  const diff = newS - state.spotPrice;
+  const g = Number(c.gamma || 0);
+  const th = Number(c.theta || 0);
+  const val = c.mid + (diff * c.delta) + (0.5 * g * diff * diff) + (th * daysPassed);
+  return Math.max(0.01, val);
+}
+
+function getAdaptivePlan(c) {
+  const baseSl = Number(document.getElementById('slPctInput')?.value) || 30;
+  const slPct = c.dte <= 2 ? Math.min(baseSl, 20) : (c.dte >= 14 ? Math.max(baseSl, 25) : baseSl);
+  const tpPct = c.dte <= 2 ? 25 : (c.dte >= 14 ? 45 : 35);
+  return {
+    slPct,
+    tpPct,
+    slPrice: Math.max(0.01, c.mid * (1 - slPct / 100)),
+    tpPrice: c.mid * (1 + tpPct / 100)
+  };
+}
+
 function analyzeContract(id) {
   const c = state.processed.find(x => x.id === id);
   if (!c) return;
   const S = state.spotPrice;
-  const dir = c.type === 'CALL' ? 1 : -1;
-  const estUp3 = Math.max(0, c.mid + dir * (S * 0.03) * Math.abs(c.delta));
-  const estUp6 = Math.max(0, c.mid + dir * (S * 0.06) * Math.abs(c.delta));
-  const estDn3 = Math.max(0.01, c.mid - dir * (S * 0.03) * Math.abs(c.delta));
+  const plan = getAdaptivePlan(c);
+  const estUp3 = estimateOptionPrice(c, S * 1.03, 0);
+  const estUp6 = estimateOptionPrice(c, S * 1.06, 0);
+  const estDn3 = estimateOptionPrice(c, S * 0.97, 0);
+
+  // سبريد عمودي (Debit Spread) باستخدام أقرب سترايك أعلى للـ CALL أو أقل للـ PUT في نفس التاريخ
+  const shortLeg = state.processed
+    .filter(x => x.expDate === c.expDate && x.type === c.type && x.bid > 0 && (c.type === 'CALL' ? x.strike > c.strike : x.strike < c.strike))
+    .sort((a, b) => Math.abs(a.strike - c.strike) - Math.abs(b.strike - c.strike))[0];
+  let spreadHtml = '';
+  if (shortLeg) {
+    const width = Math.abs(shortLeg.strike - c.strike);
+    const netDebit = Math.max(0.01, c.mid - shortLeg.mid);
+    const maxProfit = Math.max(0, width - netDebit);
+    const spreadBe = c.type === 'CALL' ? c.strike + netDebit : c.strike - netDebit;
+    spreadHtml = `<div style="margin-top:10px; background:var(--card2); border:1px solid var(--border); padding:10px; border-radius:9px; font-size:12px; line-height:1.7;">
+      <strong>🔀 بديل سبريد عمودي (Debit Spread):</strong> شراء $${c.strike} / بيع $${shortLeg.strike} (على Mid)<br>
+      صافي التكلفة: <strong>$${(netDebit * 100).toFixed(0)}</strong> • أقصى ربح: <strong style="color:var(--green);">$${(maxProfit * 100).toFixed(0)}</strong> • التعادل: <strong>$${spreadBe.toFixed(2)}</strong>
+    </div>`;
+  }
 
   document.getElementById('anTitle').textContent = `📊 تحليل ${c.ticker} ${c.type} $${c.strike} (${c.expDate})`;
   document.getElementById('anBody').innerHTML = `
-    <p style="font-size:13px; color:var(--muted);">تاريخ الانتهاء: <strong style="color:var(--text);">${c.expDate} (${c.dte} يوم)</strong> • نقطة التعادل: <strong style="color:var(--gold);">$${c.breakeven}</strong></p>
+    <p style="font-size:13px; color:var(--muted);">تاريخ الانتهاء: <strong style="color:var(--text);">${c.expDate} (${c.dte} يوم)</strong> • نقطة التعادل (Mid): <strong style="color:var(--gold);">$${c.breakeven}</strong></p>
+    <div style="background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.35); color:var(--gold); padding:8px 10px; border-radius:8px; font-size:12px; margin-bottom:10px;">
+      ⚠️ تاريخ إعلان الأرباح (Earnings) غير متوفر من المصدر — تحقق يدوياً قبل الدخول لتجنب انهيار IV.
+    </div>
     <div class="scen-grid">
       <div class="scen-box">
         <div style="font-size:11px; color:var(--muted);">إذا تحرك السهم +3%</div>
-        <strong style="color:${estUp3 > c.ask ? 'var(--green)' : 'var(--red)'}; font-size:16px;">$${estUp3.toFixed(2)}</strong>
+        <strong style="color:${estUp3 > c.mid ? 'var(--green)' : 'var(--red)'}; font-size:16px;">$${estUp3.toFixed(2)}</strong>
       </div>
       <div class="scen-box">
         <div style="font-size:11px; color:var(--muted);">إذا تحرك السهم +6%</div>
-        <strong style="color:${estUp6 > c.ask ? 'var(--green)' : 'var(--red)'}; font-size:16px;">$${estUp6.toFixed(2)}</strong>
+        <strong style="color:${estUp6 > c.mid ? 'var(--green)' : 'var(--red)'}; font-size:16px;">$${estUp6.toFixed(2)}</strong>
       </div>
       <div class="scen-box">
         <div style="font-size:11px; color:var(--muted);">إذا هبط السهم -3%</div>
-        <strong style="color:${estDn3 > c.ask ? 'var(--green)' : 'var(--red)'}; font-size:16px;">$${estDn3.toFixed(2)}</strong>
+        <strong style="color:${estDn3 > c.mid ? 'var(--green)' : 'var(--red)'}; font-size:16px;">$${estDn3.toFixed(2)}</strong>
       </div>
     </div>
     <div style="background:var(--bg); border:1px solid var(--border); padding:12px; border-radius:10px; font-size:13px; line-height:1.7;">
-      <strong>🎯 خطة التنفيذ المقترحة:</strong><br>
-      • <strong>سعر الدخول المثالي (Limit Order):</strong> ضع أمر شراء محدد عند <strong>$${c.mid.toFixed(2)}</strong> وتجنب الشراء بسعر السوق.<br>
-      • <strong>وقف الخسارة المقترح:</strong> الخروج في حال هبوط قيمة العقد بنسبة ${Number(document.getElementById('slPctInput')?.value) || 30}% (عند <strong>$${(c.mid * (1 - (Number(document.getElementById('slPctInput')?.value) || 30) / 100)).toFixed(2)}</strong>) أو ${c.type === 'CALL' ? 'كسر السهم لأقرب دعم' : 'اختراق السهم لأقرب مقاومة'} على شارت 15 دقيقة.<br>
-      • <strong>جني الأرباح:</strong> تأمين نصف الكمية عند تحقيق +40% (<strong>$${(c.mid * 1.4).toFixed(2)}</strong>) ورفع الوقف لنقطة الدخول.
+      <strong>🎯 خطة التنفيذ المتكيفة (${c.dte <= 2 ? 'سكالبينج قصير' : 'متوسط/سوينج'}):</strong><br>
+      • <strong>سعر الدخول المثالي (Limit Order):</strong> عند Mid <strong>$${c.mid.toFixed(2)}</strong> وتجنب أمر السوق.<br>
+      • <strong>وقف الخسارة المتكيف (${plan.slPct}%):</strong> عند <strong>$${plan.slPrice.toFixed(2)}</strong> أو ${c.type === 'CALL' ? 'كسر السهم لأقرب دعم' : 'اختراق السهم لأقرب مقاومة'}.<br>
+      • <strong>جني الأرباح (+${plan.tpPct}%):</strong> تأمين نصف الكمية عند <strong>$${plan.tpPrice.toFixed(2)}</strong> ورفع الوقف لنقطة الدخول.<br>
+      <span style="font-size:11px; color:var(--muted);">ملاحظة: السيناريوهات تستخدم Delta + Gamma على نفس اليوم ولا تشمل تغير IV.</span>
     </div>
+    ${spreadHtml}
   `;
   openModal('analyzeModal');
 }
@@ -2163,4 +2216,60 @@ function usMarketOpen() {
   const m = Number(p.hour) * 60 + Number(p.minute);
   return !['Sat', 'Sun'].includes(p.weekday) && m >= 570 && m < 960;
 }
-const priceAge = () => state.marketTime 
+const priceAge = () => state.marketTime ? Math.max(0, Math.round(Date.now() / 1000 - state.marketTime)) : null;
+
+function renderPlan() {
+  const box = document.getElementById('planBox');
+  const clock = document.getElementById('liveClock');
+  if (clock) {
+    const open = usMarketOpen();
+    const age = priceAge();
+    clock.textContent = `السوق الأمريكي: ${open ? 'مفتوح' : 'مغلق'}${age !== null ? ` • عمر السعر: ${age}ث` : ''}`;
+  }
+  if (!box) return;
+  const pick = (state.picks && state.picks[0]) || null;
+  if (!pick) {
+    box.textContent = 'خطة الدخول: لا يوجد عقد مطابق للشروط الحالية — راجع الفلاتر أو الميزانية.';
+    return;
+  }
+  const dir = state.trend && state.trend.direction ? state.trend.direction : 'NEUTRAL';
+  const plan = typeof getAdaptivePlan === 'function'
+    ? getAdaptivePlan(pick)
+    : { slPct: 30, tpPct: 40, slPrice: Math.max(0.01, pick.mid * 0.7), tpPrice: pick.mid * 1.4 };
+  const warn = dir === 'NEUTRAL' ? ' • ⚠️ الاتجاه محايد' : '';
+  const earnWarn = ' • ⚠️ تحقق من الأرباح يدوياً';
+  box.innerHTML = `<strong>خطة الدخول (${dir}):</strong> ${pick.ticker} ${pick.type} $${pick.strike.toFixed(2)} (${pick.expDate}) • دخول Mid: <strong>$${pick.mid.toFixed(2)}</strong> • وقف (${plan.slPct}%): <strong>$${plan.slPrice.toFixed(2)}</strong> • هدف (+${plan.tpPct}%): <strong>$${plan.tpPrice.toFixed(2)}</strong>${warn}${earnWarn}`;
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  syncAdminUI();
+  loadTradingView(state.ticker);
+  fetchOptionsData();
+  renderPlan();
+  autoRefreshTimer = setInterval(() => {
+    renderPlan();
+    if (!document.hidden && Date.now() - (state.sliderAt || 0) > 60000) fetchOptionsData(state.selectedExp);
+  }, 60000);
+  document.addEventListener('input', e => { if (e.target.type === 'range') state.sliderAt = Date.now(); });
+});
+
+// شاشة الترحيب لمدة 3 ثوانٍ عند فتح التطبيق المثبّت فقط
+(function() {
+  const splash = document.getElementById('appSplash');
+  if (!splash) return;
+  const isApp = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  if (!isApp) {
+    splash.remove();
+    return;
+  }
+  splash.style.display = 'flex';
+  window.addEventListener('load', () => {
+    setTimeout(() => {
+      splash.classList.add('hide');
+      setTimeout(() => splash.remove(), 550);
+    }, 3000);
+  });
+})();
+</script>
+</body>
+</html>
