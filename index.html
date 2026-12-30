@@ -894,7 +894,7 @@
     <details style="font-size:12px; margin-bottom:8px;"><summary>ℹ️ كيف يُحسب Score؟</summary>
       <p>تقييم لجودة العقد وفرز، <strong>وليس احتمال ربح</strong>، ولا يقيس الاتجاه. الأوزان اجتهادية لم تُختبر تاريخياً. k تعني حصر القيمة بين 0 و1.</p>
       <p><strong>جودة التنفيذ (35):</strong> السبريد 20×k(1−سبريد/12%) ، OI ‏9×k(OI/5000) ، الحجم 6×k(الحجم/1000). حجم Bid/Ask غير متوفر من المصدر.</p>
-      <p><strong>جاذبية الرهان (65):</strong> الثيتا 15×k(1−(Θ/Mid)/8%) ، التعادل 20×k(1−المطلوبة/المتوقعة) وتُحسب هنا على Ask ، الدلتا 15×k(1−|‏|Δ|−0.5|/0.35) ، IV ‏15×k(1−max(0, IV/IV‑ATM−1)/0.3).</p>
+      <p><strong>جاذبية الرهان (65):</strong> الثيتا 15×k(1−(Θ/Mid)/8%) ، التعادل 20×k(1−المطلوبة/المتوقعة) وتُحسب هنا على Mid (متوافق مع التطبيق) ، الدلتا 15×k(1−|‏|Δ|−0.5|/0.35) ، IV ‏15×k(1−max(0, IV/IV‑ATM−1)/0.3).</p>
       <p><strong>صفر عند:</strong> انتهاء العقد، غياب Bid/Ask، سعر دون القيمة الذاتية، IV خارج 5%–300%، سبريد فوق 12%، دلتا دون 0.15، OI دون 100.</p>
       <p>IV Rank: — (المصدر لا يوفر تاريخ IV).</p></details>
     <div id="pickNote" style="font-size:12px; color:var(--gold); margin-bottom:8px;"></div>
@@ -976,7 +976,7 @@
     </div>
     <div class="footer-sub">
       تطوير وتصميم: <strong style="color:var(--cyan);">MA8ER PLUS+</strong> • منصة رادار الخيارات الذكي (Options Radar Pro)<br>
-      تنويه: البيانات والتحليلات المعروضة لأغراض المعلومات والدعم الفني فقط ولا تُعد توصية استثمارية مباشرة.
+      تنويه: المصدر Yahoo Finance عبر Google Apps Script (قد يتأخر أو يُخزّن مؤقتاً؛ تاريخ OI غير مستقل) • البيانات لأغراض المعلومات فقط ولا تُعد توصية استثمارية.
     </div>
   </footer>
 </div>
@@ -1230,8 +1230,10 @@ function formatExpDate(ts) {
 
 function calcDTE(ts) {
   if (!ts) return 14;
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
-  return Math.max(0, Math.floor(ts / 86400) - Math.floor(Date.parse(today) / 86400000));
+  const nyToday = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
+  const expDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(Number(ts) * 1000));
+  const diffDays = Math.round((Date.parse(expDay) - Date.parse(nyToday)) / 86400000);
+  return Math.max(0, diffDays);
 }
 
 function formatSentSpan(elId, price, chgPct) {
@@ -1586,7 +1588,9 @@ function renderGammaWalls() {
     }
   });
 
-  const strikes = Object.keys(strikesMap).map(Number).sort((a, b) => Math.abs(a - S) - Math.abs(b - S)).slice(0, 10).sort((a, b) => b - a);
+  let strikes = Object.keys(strikesMap).map(Number).sort((a, b) => Math.abs(a - S) - Math.abs(b - S)).slice(0, 10);
+  [state.callWall, state.putWall].forEach(w => { if (w && strikesMap[w] && !strikes.includes(w)) strikes.push(w); });
+  strikes = strikes.sort((a, b) => b - a);
   let maxTotal = 1;
   strikes.forEach(k => { maxTotal = Math.max(maxTotal, strikesMap[k].callOI + strikesMap[k].putOI); });
 
@@ -1747,7 +1751,7 @@ function renderAll() {
         <td style="color:var(--red);"><bdi dir="ltr">${ivOk(c) ? c.theta : '—'}</bdi></td>
         <td>${c.volume.toLocaleString()} / ${c.openInterest.toLocaleString()}</td>
         <td>$${c.breakeven.toFixed(2)}</td>
-        <td><strong>${c.qty} عقد</strong> <span style="font-size:11px; color:var(--muted);">($${contractCost}/عقد)</span></td>
+        <td><strong>${budget > 0 ? c.qty + ' عقد' : '—'}</strong> <span style="font-size:11px; color:var(--muted);">($${contractCost}/عقد)</span></td>
         <td><button class="btn btn-green" style="padding:5px 10px; font-size:12px;" onclick="analyzeContract('${c.id}')">تحليل</button></td>
       </tr>
     `;
@@ -1830,6 +1834,10 @@ function analyzeContract(id) {
       <div class="scen-box">
         <div style="font-size:11px; color:var(--muted);">إذا هبط السهم -3%</div>
         <strong style="color:${estDn3 > c.mid ? 'var(--green)' : 'var(--red)'}; font-size:16px;">$${estDn3.toFixed(2)}</strong>
+      </div>
+      <div class="scen-box" style="grid-column:1/-1;">
+        <div style="font-size:11px; color:var(--muted);">إذا هبط السهم -6% (تقريب Δ+Γ)</div>
+        <strong style="color:${estimateOptionPrice(c, S * 0.94, 0) > c.mid ? 'var(--green)' : 'var(--red)'}; font-size:15px;">$${estimateOptionPrice(c, S * 0.94, 0).toFixed(2)}</strong>
       </div>
     </div>
     <div style="background:var(--bg); border:1px solid var(--border); padding:12px; border-radius:10px; font-size:13px; line-height:1.7;">
@@ -2071,33 +2079,44 @@ function renderSniperCards(contracts, budget) {
 
 function updatePnlSim(id, newStockStr, mid, delta, type, baseS, gamma = 0) {
   const newS = Number(newStockStr);
-  const diff = newS - baseS;
-  const estPrice = Math.max(0.01, mid + (diff * delta) + (0.5 * gamma * diff * diff));
-  const pnlPct = ((estPrice - mid) / mid) * 100;
-  document.getElementById('simStock_' + id).textContent = '$' + newS.toFixed(2);
-  document.getElementById('simNewOpt_' + id).textContent = 'العقد: $' + estPrice.toFixed(2);
+  const contractObj = state.processed.find(x => x.id === id) || {
+    mid: Number(mid) || 0.01,
+    delta: Number(delta) || 0,
+    gamma: Number(gamma) || 0,
+    theta: 0
+  };
+  const diff = newS - state.spotPrice;
+  const estPrice = Math.max(0.01, contractObj.mid + (diff * contractObj.delta) + (0.5 * Number(contractObj.gamma || 0) * diff * diff));
+  const pnlPct = ((estPrice - contractObj.mid) / contractObj.mid) * 100;
+  const stockEl = document.getElementById('simStock_' + id);
+  const optEl = document.getElementById('simNewOpt_' + id);
   const pnlEl = document.getElementById('simPnlPct_' + id);
-  pnlEl.textContent = (pnlPct >= 0 ? '+' : '') + pnlPct.toFixed(1) + '%';
-  pnlEl.style.color = pnlPct >= 0 ? 'var(--green)' : 'var(--red)';
+  if (stockEl) stockEl.textContent = '$' + newS.toFixed(2);
+  if (optEl) optEl.textContent = 'العقد: $' + estPrice.toFixed(2);
+  if (pnlEl) {
+    pnlEl.textContent = (pnlPct >= 0 ? '+' : '') + pnlPct.toFixed(1) + '%';
+    pnlEl.style.color = pnlPct >= 0 ? 'var(--green)' : 'var(--red)';
+  }
 }
 
 function openShareCard(id) {
   const c = state.processed.find(x => x.id === id);
   if (!c) return;
   const logoSrc = document.querySelector('.brand-logo').src;
-  lastShareText = `MA8ER PLUS+ | Options Radar\n${c.ticker} ${c.type} $${c.strike.toFixed(2)}\nالانتهاء: ${c.expDate} (${c.dte} يوم)\nسعر الدخول (Mid): $${c.mid.toFixed(2)}\nنقطة التعادل: $${c.breakeven.toFixed(2)}\nالتقييم: ${c.score}/100`;
+  lastShareText = `MA8ER PLUS+ | Options Radar\n${c.ticker} ${c.type} $${c.strike.toFixed(2)}\nالانتهاء: ${c.expDate} (${c.dte} يوم)\nسعر الدخول (Mid): $${c.mid.toFixed(2)}\nنقطة التعادل: $${c.breakeven.toFixed(2)}\nالتقييم: ${c.score}/100\nتنويه: للمعلومات فقط وليس توصية استثمارية.`;
   document.getElementById('sharePreviewBox').innerHTML = `
     <div class="share-preview">
       <img src="${logoSrc}" alt="MA8ER PLUS+">
       <h4>MA8ER PLUS+ | Options Radar</h4>
       <div style="font-size:18px; font-weight:900; margin-top:6px;">${c.ticker} ${c.type} $${c.strike.toFixed(2)}</div>
-      <div style="font-size:12px; color:var(--muted);">تاريخ الانتهاء: ${c.expDate} (${c.dte} يوم)</div>
+      <div style="font-size:12px; color:var(--muted);">تاريخ الانتهاء: ${c.expDate} (${c.dte} يوم) • بطاقة: ${new Date().toISOString().split('T')[0]}</div>
       <div class="share-grid">
         <div class="share-cell"><span>سعر الدخول (Mid)</span><strong style="color:var(--green);">$${c.mid.toFixed(2)}</strong></div>
         <div class="share-cell"><span>نقطة التعادل</span><strong style="color:var(--gold);">$${c.breakeven.toFixed(2)}</strong></div>
         <div class="share-cell"><span>التقييم الذكي</span><strong style="color:var(--cyan);">${c.score}/100</strong></div>
         <div class="share-cell"><span>Delta / Theta</span><strong dir="ltr">${c.delta} / ${c.theta}</strong></div>
       </div>
+      <div style="margin-top:10px; font-size:10.5px; color:var(--muted);">المصدر: Yahoo Finance عبر Apps Script • تنويه: للمعلومات فقط وليس توصية استثمارية.</div>
     </div>
   `;
   openModal('shareModal');
@@ -2236,12 +2255,24 @@ function renderPlan() {
   const plan = typeof getAdaptivePlan === 'function'
     ? getAdaptivePlan(pick)
     : { slPct: 30, tpPct: 40, slPrice: Math.max(0.01, pick.mid * 0.7), tpPrice: pick.mid * 1.4 };
+  const slInputVal = Number(document.getElementById('slPctInput')?.value);
+  const slValid = slInputVal >= 1 && slInputVal <= 100;
+  const stopTxt = slValid ? `$${plan.slPrice.toFixed(2)}` : '—';
   const warn = dir === 'NEUTRAL' ? ' • ⚠️ الاتجاه محايد' : '';
   const earnWarn = ' • ⚠️ تحقق من الأرباح يدوياً';
-  box.innerHTML = `<strong>خطة الدخول (${dir}):</strong> ${pick.ticker} ${pick.type} $${pick.strike.toFixed(2)} (${pick.expDate}) • دخول Mid: <strong>$${pick.mid.toFixed(2)}</strong> • وقف (${plan.slPct}%): <strong>$${plan.slPrice.toFixed(2)}</strong> • هدف (+${plan.tpPct}%): <strong>$${plan.tpPrice.toFixed(2)}</strong>${warn}${earnWarn}`;
+  box.innerHTML = `<strong>خطة الدخول (${dir}):</strong> ${pick.ticker} ${pick.type} $${pick.strike.toFixed(2)} (${pick.expDate}) • دخول Mid: <strong>$${pick.mid.toFixed(2)}</strong> • وقف (${slInputVal || plan.slPct}%): <strong>${stopTxt}</strong> • هدف (+${plan.tpPct}%): <strong>$${plan.tpPrice.toFixed(2)}</strong>${warn}${earnWarn}`;
 }
 
 window.addEventListener('DOMContentLoaded', () => {
+  const tInp = document.getElementById('tickerInput');
+  if (tInp) {
+    tInp.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        changeTicker(tInp.value);
+      }
+    });
+  }
   syncAdminUI();
   loadTradingView(state.ticker);
   fetchOptionsData();
