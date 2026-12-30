@@ -314,7 +314,7 @@
     max-width: 100%; white-space: nowrap; direction: ltr;
   }
   @media (max-width: 640px) {
-    .event-badge { white-space: normal; text-align: center; justify-content: center; border-radius: 12px; }
+    .event-badge { white-space: normal; text-align: center; justify-content: center; border-radius: 12px; min-width: 0; flex: 1 1 auto; font-size: 10.5px; line-height: 1.5; }
   }
 
   /* Smart Presets */
@@ -716,7 +716,7 @@
       <div class="kpi-sub">السوق الأمريكي • بيانات السلسلة</div>
     </div>
     <div class="kpi">
-      <div class="kpi-label">العقود القوية المقتنصة (Score ≥ 75)</div>
+      <div class="kpi-label">العقود القوية في السلسلة (Score ≥ 75)</div>
       <div class="kpi-val" style="color:var(--gold);" id="kpiStrongCount">0</div>
       <div class="kpi-sub" id="kpiActiveExp">تاريخ الانتهاء: جاري التحميل...</div>
     </div>
@@ -1759,16 +1759,22 @@ function renderAll() {
   document.getElementById('favCount').textContent = state.favorites.length;
   updateRiskCalculator(best, budget, slPct);
   if (!budget) {
-    ['calcContracts','calcTotalCost','calcMaxLoss'].forEach(id => document.getElementById(id).textContent = '---');
+    const rawBud = String(document.getElementById('budgetInput')?.value || '').trim();
+    const msg = rawBud === '' ? 'أدخل الميزانية' : 'ميزانية غير صالحة';
+    ['calcContracts','calcTotalCost','calcMaxLoss'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = msg;
+    });
   }
   state.picks = picks;
   const top = [...state.processed].sort((a, b) => b.score - a.score)[0];
   document.getElementById('pickNote').textContent = budget ? 'أفضل العقود ضمن ميزانيتك' + (top && top.score > (picks[0]?.score || 0)
     ? ` • الأعلى خارج الترشيح (ميزانية/فلاتر/اتجاه/دلتا): ${top.type} $${top.strike} بسكور ${top.score}` : '') : '';
   renderPlan();
-  renderSniperCards(state.trend?.direction === 'NEUTRAL'
-    ? ['CALL', 'PUT'].flatMap(t => picks.filter(c => c.type === t).slice(0, 2))
-    : picks.slice(0, 3), budget);
+  const cardsToShow = state.trend?.direction === 'NEUTRAL'
+    ? ['CALL', 'PUT'].flatMap(t => picks.filter(c => c.type === t).slice(0, 2)).slice(0, 3)
+    : picks.slice(0, 3);
+  renderSniperCards(cardsToShow, budget);
 }
 
 function estimateOptionPrice(c, newS, daysPassed = 0) {
