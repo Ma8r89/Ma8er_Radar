@@ -891,6 +891,12 @@
       <h2>🎯 نتائج الاقتناص وبطاقات العقود الذكية (Sniper Results &amp; P&amp;L Simulator)</h2>
       <span style="font-size:12px; color:var(--muted);">أفضل 3 عقود مطابقة للفلاتر مع محاكي الربح والخسارة</span>
     </div>
+    <details style="font-size:12px; margin-bottom:8px;"><summary>ℹ️ كيف يُحسب Score؟</summary>
+      <p>تقييم لجودة العقد وفرز، <strong>وليس احتمال ربح</strong>، ولا يقيس الاتجاه. الأوزان اجتهادية لم تُختبر تاريخياً. k تعني حصر القيمة بين 0 و1.</p>
+      <p><strong>جودة التنفيذ (35):</strong> السبريد 20×k(1−سبريد/12%) ، OI ‏9×k(OI/5000) ، الحجم 6×k(الحجم/1000). حجم Bid/Ask غير متوفر من المصدر.</p>
+      <p><strong>جاذبية الرهان (65):</strong> الثيتا 15×k(1−(Θ/Mid)/8%) ، التعادل 20×k(1−المطلوبة/المتوقعة) وتُحسب هنا على Ask ، الدلتا 15×k(1−|‏|Δ|−0.5|/0.35) ، IV ‏15×k(1−max(0, IV/IV‑ATM−1)/0.3).</p>
+      <p><strong>صفر عند:</strong> انتهاء العقد، غياب Bid/Ask، سعر دون القيمة الذاتية، IV خارج 5%–300%، سبريد فوق 12%، دلتا دون 0.15، OI دون 100.</p>
+      <p>IV Rank: — (المصدر لا يوفر تاريخ IV).</p></details>
     <div id="pickNote" style="font-size:12px; color:var(--gold); margin-bottom:8px;"></div>
     <div id="sniperCardsBox" class="sniper-cards-grid"></div>
   </div>
@@ -908,7 +914,7 @@
   <div class="spotlight" id="spotlightCard">
     <div>
       <div class="spot-title">
-        <span>🏆 أفضل عقد مقتنص حالياً: <span id="spotName">---</span></span>
+        <span>🏆 <span id="spotTitle">عقد للمراقبة</span>: <span id="spotName">---</span></span>
         <span class="exp-tag" id="spotExpBadge">📅 ينتهي في: ---</span>
       </div>
       <div class="spot-desc" id="spotDesc">جاري تحليل السلسلة لاختيار أعلى عقد تقييماً...</div>
@@ -1448,16 +1454,41 @@ function rejectReason(c, S) {
   if (c.openInterest < 100) return 'عقود مفتوحة قليلة';
   return '';
 }
-function scoreContract(c, S, atmIv) {
-  if (rejectReason(c, S)) return 0;
+function scoreParts(c, S, atmIv) {
+  if (rejectReason(c, S)) return { exec: 0, appeal: 0, total: 0 };
   const k = x => Math.max(0, Math.min(1, x));
   const liquidity = 20 * k(1 - c.spreadPct / 12) + 9 * k(c.openInterest / 5000) + 6 * k(c.volume / 1000);
   const needed = Math.max(0, c.type === 'CALL' ? c.strike + c.ask - S : S - (c.strike - c.ask));
   const expected = S * c.ivRaw * Math.sqrt(c.T);
   const cost = 15 * k(1 - Math.abs(c.theta) / c.mid / 0.08) + 20 * k(1 - needed / expected);
   const fit = 15 * k(1 - Math.abs(Math.abs(c.delta) - 0.5) / 0.35) + 15 * k(1 - Math.max(0, c.ivRaw / (atmIv || c.ivRaw) - 1) / 0.3);
-  return Math.round(liquidity + cost + fit);
+  return { exec: Math.round(liquidity / 35 * 100), appeal: Math.round((cost + fit) / 65 * 100), total: Math.round(liquidity + cost + fit) };
 }
+function scoreContract(c, S, atmIv) { return scoreParts(c, S, atmIv).total; }
+
+// 9+10 greeks and values; missing IV shows — (never a silent default)
+function extrasHtml(c) {
+  const S = state.spotPrice, ok = c.ivRaw > 0.05 && c.ivRaw < 3 && c.T > 0;
+  const f = (v, d = 2) => Number.isFinite(v) ? v.toFixed(d) : '—';
+  let gamma, vega, em;
+  if (ok) {
+    const sq = c.ivRaw * Math.sqrt(c.T);
+    const d1 = (Math.log(S / c.strike) + (0.045 + c.ivRaw ** 2 / 2) * c.T) / sq;
+    const pdf = Math.exp(-d1 * d1 / 2) / Math.sqrt(2 * Math.PI);
+    gamma = pdf / (S * sq); vega = S * pdf * Math.sqrt(c.T) / 100; em = sq * 100;
+  }
+  const intrinsic = Math.max(0, c.type === 'CALL' ? S - c.strike : c.strike - S);
+  const be = c.type === 'CALL' ? c.strike + c.mid : c.strike - c.mid;
+  const need = Math.max(0, (c.type === 'CALL' ? be - S : S - be) / S * 100);
+  const theta = ok && c.mid > 0 ? Math.abs(c.theta) / c.mid * 100 : NaN;
+  const why = rejectReason(c, S);
+  return `<div style="font-size:11px; line-height:1.8; opacity:.9;">
+    <bdi dir="ltr">IV ${ok ? f(c.ivRaw * 100, 1) + '%' : '—'} • Γ ${f(gamma, 4)} • Vega ${f(vega, 3)} • Θ/day ${f(theta, 1)}%</bdi><br>
+    ذاتية <bdi dir="ltr">$${f(intrinsic)}</bdi> • زمنية <bdi dir="ltr">$${f(c.mid - intrinsic)}</bdi><br>
+    للتعادل <bdi dir="ltr">${f(need, 1)}%</bdi> • المتوقعة <bdi dir="ltr">${ok ? '±' + f(em, 1) + '%' : '— (IV غير متاح)'}</bdi><br>
+    ${why ? 'مستبعد: ' + why : `تنفيذ ${c.exec}/100 • جاذبية ${c.appeal}/100`}</div>`;
+}
+const ivOk = c => c.ivRaw > 0.05 && c.ivRaw < 3;
 
 function processContracts() {
   const S = state.spotPrice;
@@ -1507,7 +1538,8 @@ function processContracts() {
       openInterest: Number(item.openInterest || 0),
       breakeven: Number(breakeven.toFixed(2))
     };
-    obj.score = scoreContract(obj, S, atm[type]);
+    const parts = scoreParts(obj, S, atm[type]);
+    obj.score = parts.total; obj.exec = parts.exec; obj.appeal = parts.appeal;
     list.push(obj);
   };
 
@@ -1696,11 +1728,11 @@ function renderAll() {
           <div style="font-weight:700;">${c.expDate}</div>
           <span class="dte-pill">${c.dte} يوم</span>
         </td>
-        <td style="font-weight:800;">$${c.strike.toFixed(2)}</td>
+        <td style="font-weight:800;">$${c.strike.toFixed(2)}<details style="font-weight:400; min-width:210px;"><summary>تفاصيل</summary>${extrasHtml(c)}</details></td>
         <td style="direction:ltr; text-align:right;">$${c.bid.toFixed(2)} / $${c.ask.toFixed(2)}</td>
         <td style="color:${c.spreadPct <= 5 ? 'var(--green)' : 'var(--red)'};">${c.spreadPct}%</td>
-        <td><bdi dir="ltr">${c.delta}</bdi></td>
-        <td style="color:var(--red);"><bdi dir="ltr">${c.theta}</bdi></td>
+        <td><bdi dir="ltr">${ivOk(c) ? c.delta : '—'}</bdi></td>
+        <td style="color:var(--red);"><bdi dir="ltr">${ivOk(c) ? c.theta : '—'}</bdi></td>
         <td>${c.volume.toLocaleString()} / ${c.openInterest.toLocaleString()}</td>
         <td>$${c.breakeven.toFixed(2)}</td>
         <td><strong>${c.qty} عقد</strong> <span style="font-size:11px; color:var(--muted);">($${contractCost}/عقد)</span></td>
@@ -1718,7 +1750,9 @@ function renderAll() {
   document.getElementById('pickNote').textContent = budget ? 'أفضل العقود ضمن ميزانيتك' + (top && top.score > (picks[0]?.score || 0)
     ? ` • الأعلى خارج الترشيح (ميزانية/فلاتر/اتجاه/دلتا): ${top.type} $${top.strike} بسكور ${top.score}` : '') : '';
   renderPlan();
-  renderSniperCards(picks.slice(0, 3), budget);
+  renderSniperCards(state.trend?.direction === 'NEUTRAL'
+    ? ['CALL', 'PUT'].flatMap(t => picks.filter(c => c.type === t).slice(0, 2))
+    : picks.slice(0, 3), budget);
 }
 
 function analyzeContract(id) {
@@ -1951,14 +1985,16 @@ function renderSniperCards(contracts, budget) {
           </div>
           <span class="score-badge ${scClass}">${c.score}</span>
         </div>
+        ${state.trend?.direction === 'NEUTRAL' ? `<strong>${c.type === 'CALL' ? '📈 سيناريو صعود' : '📉 سيناريو هبوط'}</strong>` : ''}
         <div class="sc-alerts">
           ${highTheta ? '<span class="sc-alert-red">⏳ Theta Burn مرتفع</span>' : ''}
         </div>
         <div class="sc-metrics">
-          <div class="sc-m"><span>Delta</span><strong dir="ltr">${c.delta}</strong></div>
-          <div class="sc-m"><span>Theta</span><strong dir="ltr" style="color:var(--red);">${c.theta}</strong></div>
+          <div class="sc-m"><span>Delta</span><strong dir="ltr">${ivOk(c) ? c.delta : '—'}</strong></div>
+          <div class="sc-m"><span>Theta</span><strong dir="ltr" style="color:var(--red);">${ivOk(c) ? c.theta : '—'}</strong></div>
           <div class="sc-m"><span>Spread</span><strong>${c.spreadPct}%</strong></div>
         </div>
+        ${extrasHtml(c)}
         <div class="pnl-sim">
           <div class="pnl-sim-head">
             <span>محاكي الربح والخسارة (P&amp;L)</span>
@@ -2127,77 +2163,4 @@ function usMarketOpen() {
   const m = Number(p.hour) * 60 + Number(p.minute);
   return !['Sat', 'Sun'].includes(p.weekday) && m >= 570 && m < 960;
 }
-const priceAge = () => state.marketTime ? Math.max(0, Math.floor(Date.now() / 1000 - state.marketTime)) : null;
-const isLivePrice = () => usMarketOpen() && priceAge() !== null && priceAge() <= 1200;
-
-function renderPlan() {
-  const box = document.getElementById('planBox');
-  if (!box) return;
-  const budget = Number(document.getElementById('budgetInput').value) || 0;
-  const dir = state.trend && state.trend.direction;
-  const c = (state.picks || []).find(x => x.score >= 75 && x.dte >= 7 && sizeFor(x, budget) > 0);
-  const why = [];
-  if (!isLivePrice()) why.push('السوق مغلق أو السعر قديم');
-  if (dir !== 'UP' && dir !== 'DOWN') why.push('لا يوجد اتجاه واضح');
-  if (!budget) why.push('اكتب مبلغ الصفقة في الحاسبة');
-  else if (!c) why.push('لا يوجد عقد: سكور 75+، انتهاء 7 أيام فأكثر، دلتا حتى 0.80، وضمن مبلغك');
-  if (why.length) {
-    box.style.borderColor = '#ef4444';
-    box.innerHTML = `<strong>⛔ خطة الدخول: لا تدخل</strong><br><small>${why.join(' • ')}</small>`;
-    return;
-  }
-  const qty = sizeFor(c, budget);
-  const exit = new Date((c.expTs - 5 * 86400) * 1000).toISOString().slice(0, 10);
-  box.style.borderColor = '#10b981';
-  box.innerHTML = `<strong>✅ استوفى الشروط: <bdi dir="ltr">${state.ticker} ${c.type} $${c.strike}</bdi> (سكور ${c.score})</strong><br>
-    دخول بأمر محدد قرب <bdi dir="ltr">$${c.mid.toFixed(2)}</bdi> ولا تتجاوز <bdi dir="ltr">$${c.ask.toFixed(2)}</bdi> • الكمية ${qty}<br>
-    وقف الخسارة <bdi dir="ltr">$${(c.mid * 0.7).toFixed(2)}</bdi> (-30%) • الهدف <bdi dir="ltr">$${(c.mid * 1.5).toFixed(2)}</bdi> (+50%) • اخرج قبل <bdi dir="ltr">${exit}</bdi><br>
-    <small>الأساس Mid • أقصى خسارة نظرية <bdi dir="ltr">$${(qty * c.mid * 100).toFixed(0)}</bdi> (كامل التكلفة). قواعد آلية وليست توصية.</small>`;
-}
-
-function tickClock() {
-  const el = document.getElementById('liveClock');
-  if (!el) return;
-  const now = new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Riyadh' });
-  const a = priceAge();
-  const age = a === null ? '---' : a < 60 ? `${a} ثانية` : a < 3600 ? `${Math.floor(a / 60)} دقيقة` : `${Math.floor(a / 3600)} ساعة`;
-  el.innerHTML = `🕒 الرياض <bdi dir="ltr">${now}</bdi> • السوق الأمريكي: ${usMarketOpen() ? '🟢 وقت التداول' : '🔴 مغلق'} • عمر السعر: ${age}`;
-  document.getElementById('staleNote').style.display = (a !== null && !isLivePrice()) ? 'block' : 'none';
-}
-
-window.addEventListener('DOMContentLoaded', () => {
-  localStorage.removeItem('nvda_gemini_key');
-  document.getElementById('tickerInput').addEventListener('keydown', e => { if (e.key === 'Enter') changeTicker(e.target.value); });
-  tickClock();
-  renderPlan();
-  setInterval(tickClock, 1000);
-  setInterval(renderPlan, 15000);
-  syncAdminUI();
-  loadTradingView('NVDA');
-  fetchOptionsData();
-  autoRefreshTimer = setInterval(() => {
-    if (!document.hidden && Date.now() - (state.sliderAt || 0) > 60000) fetchOptionsData(state.selectedExp);
-  }, 60000);
-  document.addEventListener('input', e => { if (e.target.type === 'range') state.sliderAt = Date.now(); });
-});
-
-// شاشة الترحيب لمدة 3 ثوانٍ عند فتح التطبيق المثبّت فقط
-(function() {
-  const splash = document.getElementById('appSplash');
-  if (!splash) return;
-  const isApp = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-  if (!isApp) {
-    splash.remove();
-    return;
-  }
-  splash.style.display = 'flex';
-  window.addEventListener('load', () => {
-    setTimeout(() => {
-      splash.classList.add('hide');
-      setTimeout(() => splash.remove(), 550);
-    }, 3000);
-  });
-})();
-</script>
-</body>
-</html>
+const priceAge = () => state.marketTime 
