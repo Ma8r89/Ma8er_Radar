@@ -2182,3 +2182,22 @@ window.addEventListener('DOMContentLoaded', () => {
 });
 
 // شاشة الترحيب لمدة 3 ثوانٍ عند فتح التطبيق المثبّت فقط
+(function() {
+  const splash = document.getElementById('appSplash');
+  if (!splash) return;
+  const isApp = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  if (!isApp) {
+    splash.remove();
+    return;
+  }
+  splash.style.display = 'flex';
+  window.addEventListener('load', () => {
+    setTimeout(() => {
+      splash.classList.add('hide');
+      setTimeout(() => splash.remove(), 550);
+    }, 3000);
+  });
+})();
+</script>
+</body>
+</html>
