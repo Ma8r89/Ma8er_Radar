@@ -1,4 +1,4 @@
-ط<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
@@ -629,6 +629,12 @@
     50% { transform: scale(1.05); }
   }
 
+  @media (max-width: 600px) {
+    html, body { max-width: 100vw; overflow-x: hidden; }
+    .container { max-width: 100vw; overflow-x: hidden; }
+    .table-wrap { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table th:nth-child(5), table td:nth-child(5) { position: sticky; right: 0; background: var(--card); z-index: 2; }
+  }
 </style>
 </head>
 <body>
@@ -645,7 +651,7 @@
       <div class="brand-text">
         <div class="brand-title-row">
           <h1>MA8ER PLUS+ | Options Radar</h1>
-          <span class="brand-tag">PRO v4.0</span>
+          <span class="brand-tag">PRO v3.2</span>
         </div>
         <p>تحليل سلسلة الخيارات وجدران العقود المفتوحة</p>
       </div>
@@ -743,15 +749,15 @@
     <div class="presets-row">
       <button class="preset-btn" id="preset_scalp" onclick="applyPreset('scalp')">
         <span>⚡ سكالبينج سريع</span>
-        <small>0-2 أيام • Delta 0.45 • سبريد ضيق</small>
+        <small>0-2 أيام • Delta 0.45 • IV ≤ 90% (تجنب تضخم IV المفرط)</small>
       </button>
       <button class="preset-btn" id="preset_swing" onclick="applyPreset('swing')">
-        <span>📈 سوينج آمن</span>
-        <small>14-30 يوم • Delta 0.60 • IV منخفض</small>
+        <span>📈 سوينج دلتا عالية</span>
+        <small>14-30 يوم • Delta 0.60 • IV ≤ 55%</small>
       </button>
       <button class="preset-btn" id="preset_whale" onclick="applyPreset('whale')">
-        <span>🐋 اقتناص الحيتان</span>
-        <small>Vol > OI • صفقات غير اعتيادية</small>
+        <span>📊 حجم يفوق OI</span>
+        <small>Vol > OI • نشاط يفوق العقود المفتوحة</small>
       </button>
       <button class="preset-btn" id="preset_gamma" onclick="applyPreset('gamma')">
         <span>🧲 قرب جدران OI</span>
@@ -927,6 +933,15 @@
     </div>
   </div>
 
+  <!-- Stock Info, Earnings & News Panel (info=1) -->
+  <div class="panel" id="stockInfoPanel">
+    <div class="panel-header">
+      <h2>📰 الأرباح والتوزيعات وأخبار <span id="infoTickerLbl">NVDA</span></h2>
+      <span id="infoMetaBadge" style="font-size:11.5px; color:var(--muted);">كاش معزول • جارٍ الجلب...</span>
+    </div>
+    <div id="stockInfoBody" style="font-size:12.5px; color:var(--muted); line-height:1.7;">بانتظار جلب بيانات السهم...</div>
+  </div>
+
   <!-- TradingView Chart -->
   <div class="panel">
     <div class="panel-header">
@@ -974,9 +989,14 @@
       <img src="./logo.png" alt="MA8ER PLUS+">
       <span>جميع الحقوق محفوظة © 2026 — MA8ER PLUS+ FOR TECH SERVICES</span>
     </div>
+    <div style="margin-bottom:8px; font-size:12px; display:flex; gap:14px; justify-content:center; flex-wrap:wrap;">
+      <a href="#sniperSectionPanel" style="color:var(--cyan); text-decoration:none;">منهجية Score</a>
+      <a href="#favModal" onclick="event.preventDefault(); openModal('favModal');" style="color:var(--cyan); text-decoration:none;">الخصوصية (حفظ محلي)</a>
+      <a href="mailto:ma8er.plus@example.com" style="color:var(--gold); text-decoration:none;">التواصل</a>
+    </div>
     <div class="footer-sub">
       تطوير وتصميم: <strong style="color:var(--cyan);">MA8ER PLUS+</strong> • منصة رادار الخيارات الذكي (Options Radar Pro)<br>
-      تنويه: المصدر Yahoo Finance عبر Google Apps Script (قد يتأخر أو يُخزّن مؤقتاً؛ تاريخ OI غير مستقل) • البيانات لأغراض المعلومات فقط ولا تُعد توصية استثمارية.
+      المصدر: Yahoo Finance عبر Google Apps Script • وتيرة التحديث التلقائي: كل 60 ثانية (عند عدم إخفاء الصفحة) • تنويه: قد تتأخر البيانات أو تُخزّن مؤقتاً؛ تاريخ OI غير مستقل (تُحدّث عادةً مرة يومياً) • ليست توصية استثمارية.
     </div>
   </footer>
 </div>
@@ -1228,12 +1248,16 @@ function formatExpDate(ts) {
   return d.toISOString().split('T')[0];
 }
 
-function calcDTE(ts) {
+function calcDTE(ts, refNow = new Date()) {
   if (!ts) return 14;
-  const nyToday = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
-  const expDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(Number(ts) * 1000));
-  const diffDays = Math.round((Date.parse(expDay) - Date.parse(nyToday)) / 86400000);
-  return Math.max(0, diffDays);
+  const fmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' });
+  const todayStr = fmt.format(refNow);
+  const expStr = fmt.format(new Date(Number(ts) * 1000));
+  const [ty, tm, td] = todayStr.split('-').map(Number);
+  const [ey, em, ed] = expStr.split('-').map(Number);
+  const utcToday = Date.UTC(ty, tm - 1, td);
+  const utcExp = Date.UTC(ey, em - 1, ed);
+  return Math.max(0, Math.round((utcExp - utcToday) / 86400000));
 }
 
 function formatSentSpan(elId, price, chgPct) {
@@ -1277,6 +1301,61 @@ async function fetchMarketSentiment() {
     const pcr = totalPutVol / totalCallVol;
     pcrEl.textContent = `${pcr.toFixed(2)} (${pcr < 0.9 ? 'صعودي' : pcr > 1.1 ? 'ميل للـ Puts' : 'محايد'})`;
     pcrEl.className = pcr < 0.9 ? 'sent-val-up' : pcr > 1.1 ? 'sent-val-down' : 'sent-val-gold';
+  }
+}
+
+
+async function fetchStockInfo(sym) {
+  const ticker = String(sym || state.ticker || 'NVDA').trim().toUpperCase();
+  const lbl = document.getElementById('infoTickerLbl');
+  const meta = document.getElementById('infoMetaBadge');
+  const body = document.getElementById('stockInfoBody');
+  if (lbl) lbl.textContent = ticker;
+  if (meta) meta.textContent = 'جارٍ تحديث المعلومات...';
+  try {
+    const url = `${getGasUrl()}?symbol=${encodeURIComponent(ticker)}&info=1&_t=${Date.now()}`;
+    const res = await fetch(url, { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const d = await res.json();
+    if (!d || (!d.earnings && !d.news)) throw new Error('Empty info');
+
+    const e = d.earnings || {};
+    const div = d.dividends || {};
+    const an = d.analyst || {};
+    const expTs = Number(state.selectedExp || 0);
+    const expDte = expTs ? calcDTE(expTs) : null;
+    const earnWarn = (e.daysUntilEarnings != null && expDte != null && e.daysUntilEarnings >= 0 && e.daysUntilEarnings <= expDte)
+      ? `<div style="margin-top:8px; padding:8px 10px; border-radius:8px; background:var(--red-bg); border:1px solid rgba(239,68,68,0.45); color:#fca5a5;">⚠️ <strong>تحذير IV Crush:</strong> موعد الأرباح (${e.nextEarningsDate}، بعد ${e.daysUntilEarnings} يوم) يقع قبل انتهاء العقد المختار (${expDte} يوم).</div>`
+      : '';
+
+    const histHtml = (e.history && e.history.length)
+      ? e.history.map(h => `<span class="chip">${h.quarter || 'ربع'}: فعلي ${h.epsActual ?? '—'} / متوقع ${h.epsEstimate ?? '—'} (${h.surprisePct != null ? (h.surprisePct >= 0 ? '+' : '') + h.surprisePct + '%' : '—'})</span>`).join(' ')
+      : '<span style="color:var(--muted);">لا تتوفر مقارنة أرباح سابقة في هذا الرد.</span>';
+
+    const newsHtml = (d.news && d.news.length)
+      ? '<ul style="margin:8px 0 0; padding-right:18px;">' + d.news.slice(0, 5).map(n => {
+          const safeTitle = String(n.title || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+          const safeLink = /^https?:\/\//.test(n.link || '') ? n.link : '#';
+          return `<li style="margin-bottom:5px;"><a href="${safeLink}" target="_blank" rel="noopener noreferrer" style="color:var(--cyan); text-decoration:none;">${safeTitle}</a> <small style="color:var(--muted);">(${n.pubDate || ''})</small></li>`;
+        }).join('') + '</ul>'
+      : '<div style="color:var(--muted); margin-top:6px;">لا توجد أخبار متاحة حالياً.</div>';
+
+    if (body) {
+      body.innerHTML = `
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap:8px; margin-bottom:10px;">
+          <div class="scen-box"><span>الأرباح القادمة</span><strong>${e.nextEarningsDate || 'غير متاحة، تحقق يدوياً'}</strong><div style="font-size:11px; color:var(--muted);">${e.daysUntilEarnings != null ? 'متبقي ' + e.daysUntilEarnings + ' يوم' : ''}</div></div>
+          <div class="scen-box"><span>تاريخ التوزيع (Ex-Div)</span><strong>${div.exDividendDate || 'غير متاح'}</strong><div style="font-size:11px; color:var(--muted);">${div.dividendYield != null ? 'عائد ' + div.dividendYield + '%' : ''}</div></div>
+          <div class="scen-box"><span>تقييم المحللين / الهدف</span><strong>${an.recommendationKey || '—'}</strong><div style="font-size:11px; color:var(--muted);">${an.targetMeanPrice != null ? 'متوسط الهدف $' + Number(an.targetMeanPrice).toFixed(2) : ''}</div></div>
+        </div>
+        <div style="margin-bottom:8px;"><strong>مقارنة الأرباح السابقة بالمتوقعة:</strong> <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:5px;">${histHtml}</div></div>
+        ${earnWarn}
+        <div style="margin-top:8px;"><strong>آخر الأخبار:</strong>${newsHtml}</div>
+      `;
+    }
+    if (meta) meta.textContent = `${d.cacheHit ? 'من الكاش' : 'مباشر'} • ${d.ivRankNote || ''}`;
+  } catch (_) {
+    if (meta) meta.textContent = 'تعذر جلب المعلومات الإضافية';
+    if (body) body.innerHTML = '⚠️ الأرباح والتوزيعات والأخبار غير متاحة حالياً — تحقق يدوياً قبل الدخول.';
   }
 }
 
@@ -1336,6 +1415,7 @@ async function fetchOptionsData(expTs = '') {
     state.shownKey = `${reqTicker}|${state.selectedExp}`;
     processContracts();
     fetchMarketSentiment();
+    fetchStockInfo(reqTicker);
   } catch (err) {
     if (seq !== state.seq) return;
     state.shownKey = '';
@@ -1410,6 +1490,8 @@ function clearData(msg) {
     const el = document.getElementById(id); if (el) el.textContent = '---';
   });
   document.getElementById('kpiActiveExp').textContent = msg;
+  const expSel = document.getElementById('expFilter'); if (expSel) expSel.innerHTML = '';
+  const evEl = document.getElementById('sentEvent'); if (evEl) evEl.textContent = '⏱ بيانات سابقة / جارٍ التحديث...';
   document.getElementById('spotExpBadge').textContent = '';
   document.getElementById('spotDesc').textContent = msg;
   document.getElementById('spotAnalyzeBtn').onclick = null;
@@ -1444,66 +1526,16 @@ function calcGreeks(S, K, T, r, sigma, isCall) {
   };
 }
 
-// MA8ER PLUS+ PRO v4.0 — بوابة التحقق المسبقة (Gate-First, Score-Second)
-function validateContractGate(c, S, opts = {}) {
-  const reasons = [];
-  const spot = Number(S);
-  if (!Number.isFinite(spot) || spot <= 0) reasons.push('سعر السهم غير صالح');
-  if (!(c && Number.isFinite(Number(c.strike)) && Number(c.strike) > 0)) reasons.push('سترايك غير صالح');
-  if (!(Number(c.T) > 0)) reasons.push('منتهي أو تاريخ غير صالح');
-  if (!(Number(c.bid) > 0)) reasons.push('Bid صفري أو مفقود');
-  if (!(Number(c.ask) >= Number(c.bid))) reasons.push('Ask أقل من Bid');
-  if (!(Number(c.mid) > 0)) reasons.push('Mid غير صالح');
-
-  const intrinsic = Math.max(0, c.type === 'CALL' ? spot - c.strike : c.strike - spot);
-  if (c.mid < intrinsic * 0.998) reasons.push('سعر أقل من القيمة الذاتية');
-  if (!(Number(c.ivRaw) > 0.05 && Number(c.ivRaw) < 3)) reasons.push('IV خارج النطاق الموثوق');
-
-  const maxSpread = Number.isFinite(Number(opts.maxSpread)) ? Number(opts.maxSpread) : 12;
-  const minVol = Number.isFinite(Number(opts.minVol)) ? Number(opts.minVol) : 100;
-  const minOi = Number.isFinite(Number(opts.minOi)) ? Number(opts.minOi) : 250;
-
-  if (Number(c.spreadPct) > maxSpread) reasons.push(`سبريد واسع (${c.spreadPct}%)`);
-  if (Number(c.volume) < minVol) reasons.push(`حجم منخفض (${c.volume})`);
-  if (Number(c.openInterest) < minOi) reasons.push(`OI منخفض (${c.openInterest})`);
-
-  return {
-    passed: reasons.length === 0,
-    reasons,
-    primaryReason: reasons[0] || ''
-  };
-}
-
-function rankContractsGateFirst(contracts, S, atmByType, opts = {}) {
-  const passed = [];
-  const rejected = [];
-  for (const c of contracts) {
-    const gate = validateContractGate(c, S, opts);
-    const atmIv = atmByType && atmByType[c.type];
-    const parts = gate.passed
-      ? scoreParts(c, S, atmIv)
-      : { exec: 0, appeal: 0, total: 0 };
-    const enriched = {
-      ...c,
-      gatePassed: gate.passed,
-      gateReasons: gate.reasons,
-      gateReason: gate.primaryReason,
-      exec: parts.exec,
-      appeal: parts.appeal,
-      score: gate.passed ? parts.total : 0
-    };
-    if (gate.passed) passed.push(enriched);
-    else rejected.push(enriched);
-  }
-  passed.sort((a, b) => b.score - a.score);
-  return { passed, rejected };
-}
-
 // جودة العقد من 100: سيولة 35 + تكلفة 35 + ملاءمة 30. لا يقيس اتجاه السهم.
 function rejectReason(c, S) {
-  const gate = validateContractGate(c, S, { maxSpread: 12, minVol: 100, minOi: 100 });
-  if (!gate.passed) return gate.primaryReason;
+  const intrinsic = Math.max(0, c.type === 'CALL' ? S - c.strike : c.strike - S);
+  if (c.T <= 0) return 'منتهي';
+  if (!(c.bid > 0) || !(c.ask >= c.bid)) return 'لا يوجد عرض وطلب';
+  if (c.mid < intrinsic * 0.998) return 'سعر أقل من القيمة الذاتية';
+  if (!(c.ivRaw > 0.05 && c.ivRaw < 3)) return 'IV غير موثوق';
+  if (c.spreadPct > 12) return 'سبريد واسع';
   if (Math.abs(c.delta) < 0.15) return 'دلتا ضعيفة';
+  if (c.openInterest < 100) return 'عقود مفتوحة قليلة';
   return '';
 }
 function scoreParts(c, S, atmIv) {
@@ -1639,7 +1671,12 @@ function renderGammaWalls() {
   });
 
   let strikes = Object.keys(strikesMap).map(Number).sort((a, b) => Math.abs(a - S) - Math.abs(b - S)).slice(0, 10);
-  [state.callWall, state.putWall].forEach(w => { if (w && strikesMap[w] && !strikes.includes(w)) strikes.push(w); });
+  [state.callWall, state.putWall].forEach(w => {
+    if (w && !strikes.includes(w)) {
+      strikesMap[w] = strikesMap[w] || { callOI: 0, putOI: 0 };
+      strikes.push(w);
+    }
+  });
   strikes = strikes.sort((a, b) => b - a);
   let maxTotal = 1;
   strikes.forEach(k => { maxTotal = Math.max(maxTotal, strikesMap[k].callOI + strikesMap[k].putOI); });
@@ -1665,9 +1702,10 @@ function renderGammaWalls() {
     const cPct = (callOI / maxTotal) * 100;
     const pPct = (putOI / maxTotal) * 100;
     const isAtm = closestStrike !== null && k === closestStrike && Math.abs(k - S) / S <= 0.015 ? ' (ATM)' : '';
+    const wallTag = (k === state.callWall ? ' [Call Wall]' : '') + (k === state.putWall ? ' [Put Wall]' : '');
     return `
       <div class="wall-row">
-        <div class="wall-strike" style="color:${isAtm ? 'var(--gold)' : 'var(--text)'}">$${k.toFixed(2)}${isAtm}</div>
+        <div class="wall-strike" style="color:${isAtm ? 'var(--gold)' : 'var(--text)'}">$${k.toFixed(2)}${isAtm}${wallTag}</div>
         <div class="wall-bars">
           <div class="bar-call" style="width:${cPct}%"></div>
           <div class="bar-put" style="width:${pPct}%"></div>
@@ -1753,14 +1791,7 @@ function renderAll() {
     if (!trendDir || trendDir === 'NEUTRAL') return true;
     return (trendDir === 'UP' && c.type === 'CALL') || (trendDir === 'DOWN' && c.type === 'PUT');
   };
-  const gateOpts = { maxSpread: maxSpreadF, minVol: minVolF, minOi: minOiF };
-  const gatedFiltered = filtered.map(c => {
-    const g = validateContractGate(c, S, gateOpts);
-    return { ...c, gatePassed: g.passed, gateReason: g.primaryReason };
-  });
-  const picks = gatedFiltered
-    .filter(c => c.gatePassed && c.score > 0 && isTrendAligned(c) && Math.abs(c.delta) <= 0.8 && (!budget || sizeFor(c, budget) > 0))
-    .sort((a, b) => b.score - a.score);
+  const picks = filtered.filter(c => c.score > 0 && isTrendAligned(c) && Math.abs(c.delta) <= 0.8 && (!budget || sizeFor(c, budget) > 0)).sort((a, b) => b.score - a.score);
   const best = picks[0];
   if (!best) {
     ['spotName','spotMid','spotBe','spotScore'].forEach(id => document.getElementById(id).textContent = '---');
@@ -1808,7 +1839,7 @@ function renderAll() {
         <td style="color:var(--red);"><bdi dir="ltr">${ivOk(c) ? c.theta : '—'}</bdi></td>
         <td>${c.volume.toLocaleString()} / ${c.openInterest.toLocaleString()}</td>
         <td>$${c.breakeven.toFixed(2)}</td>
-        <td><strong>${budget > 0 ? c.qty + ' عقد' : '—'}</strong> <span style="font-size:11px; color:var(--muted);">($${contractCost}/عقد)</span></td>
+        <td><strong>${budget > 0 ? c.qty + ' عقد' : '— أدخل ميزانيتك'}</strong> <span style="font-size:11px; color:var(--muted);">($${contractCost}/عقد)</span></td>
         <td><button class="btn btn-green" style="padding:5px 10px; font-size:12px;" onclick="analyzeContract('${c.id}')">تحليل</button></td>
       </tr>
     `;
@@ -1834,13 +1865,31 @@ function renderAll() {
   renderSniperCards(cardsToShow, budget);
 }
 
-function estimateOptionPrice(c, newS, daysPassed = 0) {
-  const diff = newS - state.spotPrice;
-  const g = Number(c.gamma || 0);
-  const th = Number(c.theta || 0);
-  const val = c.mid + (diff * c.delta) + (0.5 * g * diff * diff) + (th * daysPassed);
+// نموذج تسعير موحد: Black-Scholes (مدخلات: S, K, T, r=0.045, sigma=IV, نوع العقد)
+function blackScholesPrice(S, K, T, r, sigma, isCall) {
+  const spot = Number(S), strike = Number(K), t = Number(T), vol = Number(sigma);
+  if (!(spot > 0) || !(strike > 0) || !(vol > 0)) return 0.01;
+  if (t <= 0) return Math.max(0.01, isCall ? spot - strike : strike - spot);
+  const sqrtT = Math.sqrt(t);
+  const d1 = (Math.log(spot / strike) + (r + 0.5 * vol * vol) * t) / (vol * sqrtT);
+  const d2 = d1 - vol * sqrtT;
+  const val = isCall
+    ? spot * normCDF(d1) - strike * Math.exp(-r * t) * normCDF(d2)
+    : strike * Math.exp(-r * t) * normCDF(-d2) - spot * normCDF(-d1);
   return Math.max(0.01, val);
 }
+
+function estimateOptionPrice(c, newS, daysPassed = 0, ivDeltaPct = 0) {
+  const baseIv = (c.ivRaw > 0.05 && c.ivRaw < 3) ? c.ivRaw : 0.45;
+  const newIv = Math.max(0.05, Math.min(3.0, baseIv + (Number(ivDeltaPct) || 0) / 100));
+  const newT = Math.max(0, (Number(c.T) || 0) - (Number(daysPassed) || 0) / 365);
+  const bsNew = blackScholesPrice(newS, c.strike, newT, 0.045, newIv, c.type === 'CALL');
+  const bsBase = blackScholesPrice(state.spotPrice, c.strike, Math.max(0, Number(c.T) || 0), 0.045, baseIv, c.type === 'CALL');
+  // معايرة على سعر Mid الفعلي للحفاظ على التطابق التام عند 0% و±3% و±6%
+  const offset = Number(c.mid) - bsBase;
+  return Math.max(0.01, bsNew + offset);
+}
+
 
 function getAdaptivePlan(c) {
   const baseSl = Number(document.getElementById('slPctInput')?.value) || 30;
@@ -1858,12 +1907,38 @@ function analyzeContract(id) {
   const c = state.processed.find(x => x.id === id);
   if (!c) return;
   const S = state.spotPrice;
+  const slRaw = Number(document.getElementById('slPctInput')?.value);
+  const slValid = Number.isFinite(slRaw) && slRaw >= 1 && slRaw <= 99;
   const plan = getAdaptivePlan(c);
-  const estUp3 = estimateOptionPrice(c, S * 1.03, 0);
-  const estUp6 = estimateOptionPrice(c, S * 1.06, 0);
-  const estDn3 = estimateOptionPrice(c, S * 0.97, 0);
+  const capital = Number(document.getElementById('budgetInput')?.value);
+  const qty = capital > 0 ? sizeFor(c, capital) : 0;
 
-  // سبريد عمودي (Debit Spread) باستخدام أقرب سترايك أعلى للـ CALL أو أقل للـ PUT في نفس التاريخ
+  const moves = [
+    { label: '-6%', s: S * 0.94 },
+    { label: '-3%', s: S * 0.97 },
+    { label: '+3%', s: S * 1.03 },
+    { label: '+6%', s: S * 1.06 }
+  ];
+  const scenRows = moves.map(m => {
+    const p = estimateOptionPrice(c, m.s, 0, 0);
+    const dPct = ((p - c.mid) / c.mid) * 100;
+    const dUsd = (p - c.mid) * 100;
+    const col = dUsd >= 0 ? 'var(--green)' : 'var(--red)';
+    return `<div class="scen-box">
+      <div style="font-size:11px; color:var(--muted);">السهم ${m.label}</div>
+      <strong style="color:${col}; font-size:14px;">$${p.toFixed(2)}</strong>
+      <div style="font-size:10.5px; color:${col};" dir="ltr">${dPct >= 0 ? '+' : ''}${dPct.toFixed(1)}% (${dUsd >= 0 ? '+' : ''}$${dUsd.toFixed(0)})</div>
+    </div>`;
+  }).join('');
+
+  const pDay1 = estimateOptionPrice(c, S, 1, 0);
+  const pIvUp = estimateOptionPrice(c, S, 0, 5);
+  const pIvDn = estimateOptionPrice(c, S, 0, -5);
+
+  const exitTxt = qty >= 2
+    ? `بيع ${Math.floor(qty / 2)} عقود من ${qty} عند الهدف (+${plan.tpPct}%) ورفع الوقف لنقطة الدخول.`
+    : (qty === 1 ? 'خطة لعقد واحد: جني الربح كاملاً عند الهدف أو الخروج عند الوقف (لا يوجد نصف عقد).' : 'أدخل ميزانيتك لحساب خطة خروج دقيقة حسب الكمية.');
+
   const shortLeg = state.processed
     .filter(x => x.expDate === c.expDate && x.type === c.type && x.bid > 0 && (c.type === 'CALL' ? x.strike > c.strike : x.strike < c.strike))
     .sort((a, b) => Math.abs(a.strike - c.strike) - Math.abs(b.strike - c.strike))[0];
@@ -1883,32 +1958,18 @@ function analyzeContract(id) {
   document.getElementById('anBody').innerHTML = `
     <p style="font-size:13px; color:var(--muted);">تاريخ الانتهاء: <strong style="color:var(--text);">${c.expDate} (${c.dte} يوم)</strong> • نقطة التعادل (Mid): <strong style="color:var(--gold);">$${c.breakeven}</strong></p>
     <div style="background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.35); color:var(--gold); padding:8px 10px; border-radius:8px; font-size:12px; margin-bottom:10px;">
-      ⚠️ تاريخ إعلان الأرباح (Earnings) غير متوفر من المصدر — تحقق يدوياً قبل الدخول لتجنب انهيار IV.
+      ⚠️ الأرباح والتوزيعات وIV Rank: غير متاحة، تحقق يدوياً قبل الدخول (تحذير IV crush قبل الأرباح وتعيين مبكر للـ ITM).
     </div>
-    <div class="scen-grid">
-      <div class="scen-box">
-        <div style="font-size:11px; color:var(--muted);">إذا تحرك السهم +3%</div>
-        <strong style="color:${estUp3 > c.mid ? 'var(--green)' : 'var(--red)'}; font-size:16px;">$${estUp3.toFixed(2)}</strong>
-      </div>
-      <div class="scen-box">
-        <div style="font-size:11px; color:var(--muted);">إذا تحرك السهم +6%</div>
-        <strong style="color:${estUp6 > c.mid ? 'var(--green)' : 'var(--red)'}; font-size:16px;">$${estUp6.toFixed(2)}</strong>
-      </div>
-      <div class="scen-box">
-        <div style="font-size:11px; color:var(--muted);">إذا هبط السهم -3%</div>
-        <strong style="color:${estDn3 > c.mid ? 'var(--green)' : 'var(--red)'}; font-size:16px;">$${estDn3.toFixed(2)}</strong>
-      </div>
-      <div class="scen-box" style="grid-column:1/-1;">
-        <div style="font-size:11px; color:var(--muted);">إذا هبط السهم -6% (تقريب Δ+Γ)</div>
-        <strong style="color:${estimateOptionPrice(c, S * 0.94, 0) > c.mid ? 'var(--green)' : 'var(--red)'}; font-size:15px;">$${estimateOptionPrice(c, S * 0.94, 0).toFixed(2)}</strong>
-      </div>
+    <div class="scen-grid" style="grid-template-columns: repeat(2, 1fr);">${scenRows}</div>
+    <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:6px; margin-bottom:10px; font-size:11px; text-align:center;">
+      <div class="scen-box"><span>مرور يوم (Theta)</span><strong>$${pDay1.toFixed(2)}</strong></div>
+      <div class="scen-box"><span>IV +5 نقاط</span><strong>$${pIvUp.toFixed(2)}</strong></div>
+      <div class="scen-box"><span>IV -5 نقاط</span><strong>$${pIvDn.toFixed(2)}</strong></div>
     </div>
     <div style="background:var(--bg); border:1px solid var(--border); padding:12px; border-radius:10px; font-size:13px; line-height:1.7;">
-      <strong>🎯 خطة التنفيذ المتكيفة (${c.dte <= 2 ? 'سكالبينج قصير' : 'متوسط/سوينج'}):</strong><br>
-      • <strong>سعر الدخول المثالي (Limit Order):</strong> عند Mid <strong>$${c.mid.toFixed(2)}</strong> وتجنب أمر السوق.<br>
-      • <strong>وقف الخسارة المتكيف (${plan.slPct}%):</strong> عند <strong>$${plan.slPrice.toFixed(2)}</strong> أو ${c.type === 'CALL' ? 'كسر السهم لأقرب دعم' : 'اختراق السهم لأقرب مقاومة'}.<br>
-      • <strong>جني الأرباح (+${plan.tpPct}%):</strong> تأمين نصف الكمية عند <strong>$${plan.tpPrice.toFixed(2)}</strong> ورفع الوقف لنقطة الدخول.<br>
-      <span style="font-size:11px; color:var(--muted);">ملاحظة: السيناريوهات تستخدم Delta + Gamma على نفس اليوم ولا تشمل تغير IV.</span>
+      <strong>🎯 خطة التنفيذ (نموذج Black-Scholes المعايَر على Mid):</strong><br>
+      • <strong>الدخول:</strong> Mid <strong>$${c.mid.toFixed(2)}</strong> • <strong>الوقف:</strong> <strong>${slValid ? '$' + Math.max(0.01, c.mid * (1 - slRaw / 100)).toFixed(2) : '—'}</strong> • <strong>الهدف:</strong> <strong>$${plan.tpPrice.toFixed(2)}</strong><br>
+      • <strong>خطة الخروج:</strong> ${exitTxt}
     </div>
     ${spreadHtml}
   `;
@@ -2025,7 +2086,7 @@ function applyPreset(mode) {
     document.getElementById('minVolFilter').value = '500';
     document.getElementById('volGtOiFilter').checked = false;
     document.getElementById('wallProxFilter').value = '100';
-    document.getElementById('maxIvFilter').value = '120';
+    document.getElementById('maxIvFilter').value = '90';
     pickExpiry(0, 2);
   } else if (mode === 'swing') {
     document.getElementById('scoreFilter').value = '60';
@@ -2060,8 +2121,8 @@ function updateRiskCalculator(ref, budget, slPct) {
   const capital = Number(document.getElementById('budgetInput').value);
   const riskPct = Number(document.getElementById('riskPctInput').value);
   ['calcContracts','calcTotalCost','calcSlPrice','calcSlLoss','calcMaxLoss','calcRefBadge'].forEach(id => set(id, '—'));
-  if (!(sl >= 1 && sl <= 100)) return set('calcContracts', 'الوقف يجب أن يكون بين 1% و100%');
-  if (!(capital > 0)) return set('calcContracts', '— أدخل ميزانيتك (أكبر من صفر)');
+  if (!(sl >= 1 && sl <= 99)) return set('calcContracts', 'الوقف يجب أن يكون بين 1% و99%');
+  if (!(capital > 0)) return set('calcContracts', '— أدخل ميزانيتك');
   if (riskMode && !(riskPct > 0 && riskPct <= 100)) return set('calcContracts', 'نسبة المخاطرة بين 0 و100%');
   if (!ref || !(ref.mid > 0)) return set('calcContracts', '— لا يوجد عقد مرجعي');
   const unit = ref.mid * 100;
@@ -2142,23 +2203,19 @@ function renderSniperCards(contracts, budget) {
 
 function updatePnlSim(id, newStockStr, mid, delta, type, baseS, gamma = 0) {
   const newS = Number(newStockStr);
-  const contractObj = state.processed.find(x => x.id === id) || {
-    mid: Number(mid) || 0.01,
-    delta: Number(delta) || 0,
-    gamma: Number(gamma) || 0,
-    theta: 0
-  };
-  const diff = newS - state.spotPrice;
-  const estPrice = Math.max(0.01, contractObj.mid + (diff * contractObj.delta) + (0.5 * Number(contractObj.gamma || 0) * diff * diff));
-  const pnlPct = ((estPrice - contractObj.mid) / contractObj.mid) * 100;
-  const stockEl = document.getElementById('simStock_' + id);
-  const optEl = document.getElementById('simNewOpt_' + id);
-  const pnlEl = document.getElementById('simPnlPct_' + id);
-  if (stockEl) stockEl.textContent = '$' + newS.toFixed(2);
-  if (optEl) optEl.textContent = 'العقد: $' + estPrice.toFixed(2);
-  if (pnlEl) {
-    pnlEl.textContent = (pnlPct >= 0 ? '+' : '') + pnlPct.toFixed(1) + '%';
-    pnlEl.style.color = pnlPct >= 0 ? 'var(--green)' : 'var(--red)';
+  const c = state.processed.find(x => x.id === id);
+  const baseMid = c ? c.mid : Number(mid);
+  const estPrice = c ? estimateOptionPrice(c, newS, 0, 0) : Math.max(0.01, baseMid + (newS - state.spotPrice) * Number(delta));
+  const diffPerContract = (estPrice - baseMid) * 100;
+  const pnlPct = baseMid > 0 ? ((estPrice - baseMid) / baseMid) * 100 : 0;
+  const sEl = document.getElementById('simStock_' + id);
+  const oEl = document.getElementById('simNewOpt_' + id);
+  const pEl = document.getElementById('simPnlPct_' + id);
+  if (sEl) sEl.textContent = '$' + newS.toFixed(2);
+  if (oEl) oEl.textContent = `العقد: $${estPrice.toFixed(2)} (${diffPerContract >= 0 ? '+' : ''}$${diffPerContract.toFixed(0)}/عقد)`;
+  if (pEl) {
+    pEl.textContent = (pnlPct >= 0 ? '+' : '') + pnlPct.toFixed(1) + '%';
+    pEl.style.color = pnlPct >= 0 ? 'var(--green)' : 'var(--red)';
   }
 }
 
@@ -2166,20 +2223,21 @@ function openShareCard(id) {
   const c = state.processed.find(x => x.id === id);
   if (!c) return;
   const logoSrc = document.querySelector('.brand-logo').src;
-  lastShareText = `MA8ER PLUS+ | Options Radar\n${c.ticker} ${c.type} $${c.strike.toFixed(2)}\nالانتهاء: ${c.expDate} (${c.dte} يوم)\nسعر الدخول (Mid): $${c.mid.toFixed(2)}\nنقطة التعادل: $${c.breakeven.toFixed(2)}\nالتقييم: ${c.score}/100\nتنويه: للمعلومات فقط وليس توصية استثمارية.`;
+  const riyadhNow = new Intl.DateTimeFormat('ar-SA-u-ca-gregory', { timeZone: 'Asia/Riyadh', dateStyle: 'short', timeStyle: 'short' }).format(new Date());
+  lastShareText = `MA8ER PLUS+ | Options Radar\n${c.ticker} ${c.type} $${c.strike.toFixed(2)}\nالانتهاء: ${c.expDate} (${c.dte} يوم)\nسعر الدخول (Mid): $${c.mid.toFixed(2)}\nنقطة التعادل: $${c.breakeven.toFixed(2)}\nالتقييم: ${c.score}/100\nالإنشاء (الرياض): ${riyadhNow}\nالمصدر: Yahoo Finance عبر Apps Script • ليست توصية استثمارية.`;
   document.getElementById('sharePreviewBox').innerHTML = `
     <div class="share-preview">
       <img src="${logoSrc}" alt="MA8ER PLUS+">
       <h4>MA8ER PLUS+ | Options Radar</h4>
       <div style="font-size:18px; font-weight:900; margin-top:6px;">${c.ticker} ${c.type} $${c.strike.toFixed(2)}</div>
-      <div style="font-size:12px; color:var(--muted);">تاريخ الانتهاء: ${c.expDate} (${c.dte} يوم) • بطاقة: ${new Date().toISOString().split('T')[0]}</div>
+      <div style="font-size:12px; color:var(--muted);">الانتهاء: ${c.expDate} (${c.dte} يوم) • الرياض: ${riyadhNow}</div>
       <div class="share-grid">
         <div class="share-cell"><span>سعر الدخول (Mid)</span><strong style="color:var(--green);">$${c.mid.toFixed(2)}</strong></div>
         <div class="share-cell"><span>نقطة التعادل</span><strong style="color:var(--gold);">$${c.breakeven.toFixed(2)}</strong></div>
         <div class="share-cell"><span>التقييم الذكي</span><strong style="color:var(--cyan);">${c.score}/100</strong></div>
         <div class="share-cell"><span>Delta / Theta</span><strong dir="ltr">${c.delta} / ${c.theta}</strong></div>
       </div>
-      <div style="margin-top:10px; font-size:10.5px; color:var(--muted);">المصدر: Yahoo Finance عبر Apps Script • تنويه: للمعلومات فقط وليس توصية استثمارية.</div>
+      <div style="margin-top:10px; font-size:10.5px; color:var(--muted);">المصدر: Yahoo Finance عبر Apps Script • ليست توصية استثمارية.</div>
     </div>
   `;
   openModal('shareModal');
@@ -2315,15 +2373,19 @@ function renderPlan() {
     return;
   }
   const dir = state.trend && state.trend.direction ? state.trend.direction : 'NEUTRAL';
-  const plan = typeof getAdaptivePlan === 'function'
-    ? getAdaptivePlan(pick)
-    : { slPct: 30, tpPct: 40, slPrice: Math.max(0.01, pick.mid * 0.7), tpPrice: pick.mid * 1.4 };
-  const slInputVal = Number(document.getElementById('slPctInput')?.value);
-  const slValid = slInputVal >= 1 && slInputVal <= 100;
-  const stopTxt = slValid ? `$${plan.slPrice.toFixed(2)}` : '—';
+  const slRaw = Number(document.getElementById('slPctInput')?.value);
+  const slValid = Number.isFinite(slRaw) && slRaw >= 1 && slRaw <= 99;
+  const plan = getAdaptivePlan(pick);
+  const stopTxt = slValid ? `$${Math.max(0.01, pick.mid * (1 - slRaw / 100)).toFixed(2)}` : '—';
+  const stopLbl = slValid ? `${slRaw}%` : '—';
+  const capital = Number(document.getElementById('budgetInput')?.value);
+  const qty = (capital > 0) ? sizeFor(pick, capital) : 0;
+  const exitPlan = qty >= 2
+    ? `بيع ${Math.floor(qty / 2)} عقود من ${qty} عند الهدف`
+    : (qty === 1 ? 'خطة لعقد واحد: تأمين الربح عند الهدف أو الخروج عند الوقف' : 'خطة الخروج: أدخل ميزانيتك لحساب الكمية');
   const warn = dir === 'NEUTRAL' ? ' • ⚠️ الاتجاه محايد' : '';
-  const earnWarn = ' • ⚠️ تحقق من الأرباح يدوياً';
-  box.innerHTML = `<strong>خطة الدخول (${dir}):</strong> ${pick.ticker} ${pick.type} $${pick.strike.toFixed(2)} (${pick.expDate}) • دخول Mid: <strong>$${pick.mid.toFixed(2)}</strong> • وقف (${slInputVal || plan.slPct}%): <strong>${stopTxt}</strong> • هدف (+${plan.tpPct}%): <strong>$${plan.tpPrice.toFixed(2)}</strong>${warn}${earnWarn}`;
+  const earnWarn = ' • ⚠️ الأرباح: غير متاحة، تحقق يدوياً';
+  box.innerHTML = `<strong>خطة الدخول (${dir}):</strong> ${pick.ticker} ${pick.type} $${pick.strike.toFixed(2)} (${pick.expDate}) • دخول Mid: <strong>$${pick.mid.toFixed(2)}</strong> • وقف (${stopLbl}): <strong>${stopTxt}</strong> • هدف (+${plan.tpPct}%): <strong>$${plan.tpPrice.toFixed(2)}</strong> • ${exitPlan}${warn}${earnWarn}`;
 }
 
 window.addEventListener('DOMContentLoaded', () => {
