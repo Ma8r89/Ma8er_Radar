@@ -683,7 +683,7 @@
   <!-- Alert Banner -->
   <div id="liveClock" style="text-align:center; font-size:13px; margin:8px 0;">---</div>
   <div id="planBox" style="padding:12px; margin:8px 0; border:2px solid #334155; border-radius:8px;">خطة الدخول: ---</div>
-  <div id="trendBox" style="padding:10px; margin:8px 0; border:1px solid #334155; border-radius:8px; text-align:center;">الاتجاه: ---</div>
+  <div id="trendBox" style="padding:10px; margin:8px 0; border:1px solid #334155; border-radius:8px; text-align:center;">حالة السهم: ---</div>
   <div id="staleNote" style="display:none; padding:10px; margin:8px 0; border:1px solid #f59e0b; border-radius:8px; color:#f59e0b;">⚠️ السوق مغلق أو السعر غير محدّث: الأرقام والسكور للمرجعية فقط.</div>
   <div id="simAlert" class="alert-banner" style="display:none;">
     <span>⚠️ <strong>تنبيه:</strong> تعذر جلب البيانات من الخادم. لا تُعرض أي بيانات تجريبية. </span>
@@ -1482,21 +1482,21 @@ function showTrend(t) {
   const box = document.getElementById('trendBox');
   if (!box) return;
   if (!state.trend) {
-    box.textContent = 'الاتجاه: غير متاح';
+    box.textContent = 'حالة السهم: غير متاحة';
     box.style.color = '';
     return;
   }
   const map = {
-    UP: ['📈 صاعد (يوافق CALL)', '#10b981'],
-    DOWN: ['📉 هابط (يوافق PUT)', '#ef4444'],
-    NEUTRAL: ['↔️ محايد — لا أفضلية', '#f59e0b']
+    UP: ['فوق متوسطاته وأقوى من SPY', '#cbd5e1'],
+    DOWN: ['تحت متوسطاته وأضعف من SPY', '#cbd5e1'],
+    NEUTRAL: ['مختلطة', '#cbd5e1']
   };
   const v = map[state.trend.direction] || ['⚠️ غير محدد', '#94a3b8'];
   const sma20 = Number.isFinite(Number(state.trend.sma20)) ? `$${Number(state.trend.sma20).toFixed(2)}` : '---';
   const sma50 = Number.isFinite(Number(state.trend.sma50)) ? `$${Number(state.trend.sma50).toFixed(2)}` : '---';
   const rs20 = Number.isFinite(Number(state.trend.rs20)) ? `${Number(state.trend.rs20).toFixed(1)}%` : '---';
   box.style.color = v[1];
-  box.innerHTML = `<strong>الاتجاه: ${v[0]}</strong><br><small>متوسط 20: ${sma20} | متوسط 50: ${sma50} | مقابل SPY خلال 20 يوم: <bdi dir="ltr">${rs20}</bdi></small>`;
+  box.innerHTML = `<strong>حالة السهم الآن — ليست توقعًا: ${v[0]}</strong><br><small>متوسط 20: ${sma20} | متوسط 50: ${sma50} | مقابل SPY خلال 20 يوم: <bdi dir="ltr">${rs20}</bdi><br>اختبار على 10 أسهم (2021–2026) لم يُظهر أن هذه الحالة تتنبأ بالحركة القادمة.</small>`;
 }
 
 function clearData(msg) {
@@ -1807,26 +1807,19 @@ function renderAll() {
     return state.sortDir === 'asc' ? valA - valB : valB - valA;
   });
 
-  const trendDir = state.trend ? state.trend.direction : null;
-  const isTrendAligned = (c) => {
-    if (!trendDir || trendDir === 'NEUTRAL') return true;
-    return (trendDir === 'UP' && c.type === 'CALL') || (trendDir === 'DOWN' && c.type === 'PUT');
-  };
-  const picks = filtered.filter(c => c.score > 0 && isTrendAligned(c) && Math.abs(c.delta) <= 0.8 && (!budget || sizeFor(c, budget) > 0)).sort((a, b) => b.score - a.score);
+  const picks = filtered.filter(c => c.score > 0 && Math.abs(c.delta) <= 0.8 && (!budget || sizeFor(c, budget) > 0)).sort((a, b) => b.score - a.score);
   const best = picks[0];
   if (!best) {
     ['spotName','spotMid','spotBe','spotScore'].forEach(id => document.getElementById(id).textContent = '---');
     document.getElementById('spotExpBadge').textContent = '';
-    document.getElementById('spotDesc').textContent = trendDir && trendDir !== 'NEUTRAL'
-      ? `تم حجب الترشيح: لا توجد عقود صالحة توافق الاتجاه الحالي (${trendDir}).`
-      : 'لا يوجد عقد صالح للتقييم الآن';
+    document.getElementById('spotDesc').textContent = 'لا يوجد عقد صالح للتقييم الآن';
     document.getElementById('spotAnalyzeBtn').onclick = null;
   }
   if (best) {
     const movePct = (((best.breakeven - state.spotPrice) / state.spotPrice) * 100).toFixed(1);
     document.getElementById('spotName').textContent = `${best.ticker} ${best.type} $${best.strike.toFixed(2)}`;
     document.getElementById('spotExpBadge').textContent = best.dte === 0 ? `📅 0DTE ⚠️ ينتهي اليوم (${best.expDate})` : `📅 ينتهي في: ${best.expDate} (${best.dte} يوم)`;
-    const neutralWarn = trendDir === 'NEUTRAL' ? ' ⚠️ تنبيه: الاتجاه العام محايد (غير مؤكد).' : '';
+    const neutralWarn = '';
     document.getElementById('spotDesc').textContent = `يتطلب تحرك السهم بنسبة (${movePct > 0 ? '+' : ''}${movePct}%) للوصول لنقطة التعادل • سيولة: ${best.openInterest.toLocaleString()} عقد مفتوح و${best.volume.toLocaleString()} حجم تداول.${neutralWarn}`;
     document.getElementById('spotMid').textContent = `$${best.mid.toFixed(2)}`;
     document.getElementById('spotBe').textContent = `$${best.breakeven.toFixed(2)}`;
@@ -1880,8 +1873,7 @@ function renderAll() {
   document.getElementById('pickNote').textContent = budget ? 'أفضل العقود ضمن ميزانيتك' + (top && top.score > (picks[0]?.score || 0)
     ? ` • الأعلى خارج الترشيح (ميزانية/فلاتر/اتجاه/دلتا): ${top.type} $${top.strike} بسكور ${top.score}` : '') : '';
   renderPlan();
-  const cardsToShow = state.trend?.direction === 'NEUTRAL'
-    ? ['CALL', 'PUT'].flatMap(t => picks.filter(c => c.type === t).slice(0, 2)).slice(0, 3)
+  const cardsToShow = true ? ['CALL', 'PUT'].flatMap(t => picks.filter(c => c.type === t).slice(0, 2)).slice(0, 3)
     : picks.slice(0, 3);
   renderSniperCards(cardsToShow, budget);
 }
@@ -2112,341 +2104,4 @@ function applyPreset(mode) {
   } else if (mode === 'swing') {
     document.getElementById('scoreFilter').value = '60';
     document.getElementById('maxSpreadFilter').value = '8';
-    document.getElementById('minDeltaFilter').value = '0.55';
-    document.getElementById('maxDeltaFilter').value = '0.70';
-    document.getElementById('maxIvFilter').value = '55';
-    document.getElementById('volGtOiFilter').checked = false;
-    document.getElementById('wallProxFilter').value = '100';
-    pickExpiry(14, 30);
-  } else if (mode === 'whale') {
-    document.getElementById('scoreFilter').value = '0';
-    document.getElementById('minVolFilter').value = '500';
-    document.getElementById('volGtOiFilter').checked = true;
-    document.getElementById('minDeltaFilter').value = '0';
-    document.getElementById('maxDeltaFilter').value = '1';
-    document.getElementById('wallProxFilter').value = '100';
-  } else if (mode === 'gamma') {
-    document.getElementById('scoreFilter').value = '0';
-    document.getElementById('wallProxFilter').value = '1';
-    document.getElementById('volGtOiFilter').checked = false;
-    document.getElementById('minDeltaFilter').value = '0';
-    document.getElementById('maxDeltaFilter').value = '1';
-  }
-  renderAll();
-}
-
-function updateRiskCalculator(ref, budget, slPct) {
-  const set = (id, t) => { document.getElementById(id).textContent = t; };
-  const riskMode = document.getElementById('sizeMode').value === 'risk';
-  const sl = Number(document.getElementById('slPctInput').value);
-  const capital = Number(document.getElementById('budgetInput').value);
-  const riskPct = Number(document.getElementById('riskPctInput').value);
-  ['calcContracts','calcTotalCost','calcSlPrice','calcSlLoss','calcMaxLoss','calcRefBadge'].forEach(id => set(id, '—'));
-  if (!(sl >= 1 && sl <= 99)) return set('calcContracts', 'الوقف يجب أن يكون بين 1% و99%');
-  if (!(capital > 0)) return set('calcContracts', '— أدخل ميزانيتك');
-  if (riskMode && !(riskPct > 0 && riskPct <= 100)) return set('calcContracts', 'نسبة المخاطرة بين 0 و100%');
-  if (!ref || !(ref.mid > 0)) return set('calcContracts', '— لا يوجد عقد مرجعي');
-  const unit = ref.mid * 100;
-  const qty = sizeFor(ref, capital);
-  set('calcContracts', qty ? `${qty} عقد` : `لا يكفي (العقد $${unit.toFixed(0)})`);
-  set('calcTotalCost', `$${(qty * unit).toFixed(0)}`);
-  set('calcSlPrice', `$${(ref.mid * (1 - sl / 100)).toFixed(2)}`);
-  set('calcSlLoss', `$${(qty * unit * sl / 100).toFixed(0)}`);
-  set('calcMaxLoss', `$${(qty * unit).toFixed(0)}`);
-  set('calcRefBadge', `(المرجع: ${state.ticker} ${ref.type} $${ref.strike} • دخول Mid $${ref.mid.toFixed(2)})`);
-}
-
-function sizeFor(c, capital) {
-  const unit = c.mid * 100;
-  if (!(capital > 0) || !(unit > 0)) return 0;
-  const byCash = Math.floor(capital / unit);
-  if (document.getElementById('sizeMode').value !== 'risk') return byCash;
-  const sl = Number(document.getElementById('slPctInput').value) / 100;
-  const risk = capital * Number(document.getElementById('riskPctInput').value) / 100;
-  return sl > 0 && risk > 0 ? Math.min(byCash, Math.floor(risk / (unit * sl) + 1e-9)) : 0;
-}
-
-
-function renderSniperCards(contracts, budget) {
-  const box = document.getElementById('sniperCardsBox');
-  if (!box) return;
-  if (!contracts.length) {
-    box.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:18px; color:var(--muted); background:var(--bg); border-radius:10px; border:1px solid var(--border);">لا توجد عقود تطابق الفلاتر الحالية — جرّب تعديل أحد الفلاتر أو الضغط على استراتيجية أخرى.</div>`;
-    return;
-  }
-  const S = state.spotPrice;
-  const minS = (S * 0.90).toFixed(2);
-  const maxS = (S * 1.10).toFixed(2);
-
-  box.innerHTML = contracts.map(c => {
-    const isSaved = state.favorites.some(f => f.id === c.id);
-    const highTheta = c.mid > 0 && Math.abs(c.theta) / c.mid > 0.03;
-    const scClass = c.score >= 75 ? 'score-high' : (c.score >= 60 ? 'score-mid' : 'score-low');
-    return `
-      <div class="sniper-card">
-        <div class="sc-head">
-          <div>
-            <div class="sc-title">${c.ticker} <span class="${c.type === 'CALL' ? 'type-call' : 'type-put'}">${c.type}</span> $${c.strike.toFixed(2)}</div>
-            <div class="sc-sub">${c.dte === 0 ? '0DTE ⚠️ ينتهي اليوم: ' : 'ينتهي: '}${c.expDate} (${c.dte} يوم) • Mid: $${c.mid.toFixed(2)}</div>
-          </div>
-          <span class="score-badge ${scClass}">${c.score}</span>
-        </div>
-        ${state.trend?.direction === 'NEUTRAL' ? `<strong>${c.type === 'CALL' ? '📈 سيناريو صعود' : '📉 سيناريو هبوط'}</strong>` : ''}
-        <div class="sc-alerts">
-          ${highTheta ? '<span class="sc-alert-red">⏳ Theta Burn مرتفع</span>' : ''}
-        </div>
-        <div class="sc-metrics">
-          <div class="sc-m"><span>Delta</span><strong dir="ltr">${ivOk(c) ? c.delta : '—'}</strong></div>
-          <div class="sc-m"><span>Theta</span><strong dir="ltr" style="color:var(--red);">${ivOk(c) ? c.theta : '—'}</strong></div>
-          <div class="sc-m"><span>Spread</span><strong>${c.spreadPct}%</strong></div>
-        </div>
-        ${extrasHtml(c)}
-        <div class="pnl-sim">
-          <div class="pnl-sim-head">
-            <span>محاكي الربح والخسارة (P&amp;L)</span>
-            <strong style="color:var(--cyan);" id="simStock_${c.id}">$${S.toFixed(2)}</strong>
-          </div>
-          <input type="range" min="${minS}" max="${maxS}" step="0.5" value="${S.toFixed(2)}"
-            oninput="updatePnlSim('${c.id}', this.value, ${c.mid}, ${c.delta}, '${c.type}', ${S}, ${c.gamma || 0})">
-          <div class="pnl-sim-out">
-            <span id="simNewOpt_${c.id}">العقد: $${c.mid.toFixed(2)}</span>
-            <span id="simPnlPct_${c.id}" style="color:var(--muted);">0.0%</span>
-          </div>
-        </div>
-        <div class="sc-actions">
-          <button class="btn ${isSaved ? 'btn-gold' : ''}" onclick="toggleFav('${c.id}')">${isSaved ? '★ في المراقبة' : '☆ قائمة المراقبة'}</button>
-          <button class="btn btn-green" onclick="openShareCard('${c.id}')">📤 مشاركة البطاقة</button>
-        </div>
-      </div>
-    `;
-  }).join('');
-}
-
-function updatePnlSim(id, newStockStr, mid, delta, type, baseS, gamma = 0) {
-  const newS = Number(newStockStr);
-  const c = state.processed.find(x => x.id === id);
-  const baseMid = c ? c.mid : Number(mid);
-  const estPrice = c ? estimateOptionPrice(c, newS, 0, 0) : Math.max(0.01, baseMid + (newS - state.spotPrice) * Number(delta));
-  const diffPerContract = (estPrice - baseMid) * 100;
-  const pnlPct = baseMid > 0 ? ((estPrice - baseMid) / baseMid) * 100 : 0;
-  const sEl = document.getElementById('simStock_' + id);
-  const oEl = document.getElementById('simNewOpt_' + id);
-  const pEl = document.getElementById('simPnlPct_' + id);
-  if (sEl) sEl.textContent = '$' + newS.toFixed(2);
-  if (oEl) oEl.textContent = `العقد: $${estPrice.toFixed(2)} (${diffPerContract >= 0 ? '+' : ''}$${diffPerContract.toFixed(0)}/عقد)`;
-  if (pEl) {
-    pEl.textContent = (pnlPct >= 0 ? '+' : '') + pnlPct.toFixed(1) + '%';
-    pEl.style.color = pnlPct >= 0 ? 'var(--green)' : 'var(--red)';
-  }
-}
-
-function openShareCard(id) {
-  const c = state.processed.find(x => x.id === id);
-  if (!c) return;
-  const logoSrc = document.querySelector('.brand-logo').src;
-  const riyadhNow = new Intl.DateTimeFormat('ar-SA-u-ca-gregory', { timeZone: 'Asia/Riyadh', dateStyle: 'short', timeStyle: 'short' }).format(new Date());
-  lastShareText = `MA8ER PLUS+ | Options Radar\n${c.ticker} ${c.type} $${c.strike.toFixed(2)}\nالانتهاء: ${c.expDate} (${c.dte} يوم)\nسعر الدخول (Mid): $${c.mid.toFixed(2)}\nنقطة التعادل: $${c.breakeven.toFixed(2)}\nالتقييم: ${c.score}/100\nالإنشاء (الرياض): ${riyadhNow}\nالمصدر: Yahoo Finance عبر Apps Script • ليست توصية استثمارية.`;
-  document.getElementById('sharePreviewBox').innerHTML = `
-    <div class="share-preview">
-      <img src="${logoSrc}" alt="MA8ER PLUS+">
-      <h4>MA8ER PLUS+ | Options Radar</h4>
-      <div style="font-size:18px; font-weight:900; margin-top:6px;">${c.ticker} ${c.type} $${c.strike.toFixed(2)}</div>
-      <div style="font-size:12px; color:var(--muted);">الانتهاء: ${c.expDate} (${c.dte} يوم) • الرياض: ${riyadhNow}</div>
-      <div class="share-grid">
-        <div class="share-cell"><span>سعر الدخول (Mid)</span><strong style="color:var(--green);">$${c.mid.toFixed(2)}</strong></div>
-        <div class="share-cell"><span>نقطة التعادل</span><strong style="color:var(--gold);">$${c.breakeven.toFixed(2)}</strong></div>
-        <div class="share-cell"><span>التقييم الذكي</span><strong style="color:var(--cyan);">${c.score}/100</strong></div>
-        <div class="share-cell"><span>Delta / Theta</span><strong dir="ltr">${c.delta} / ${c.theta}</strong></div>
-      </div>
-      <div style="margin-top:10px; font-size:10.5px; color:var(--muted);">المصدر: Yahoo Finance عبر Apps Script • ليست توصية استثمارية.</div>
-    </div>
-  `;
-  openModal('shareModal');
-}
-
-function copyShareText() {
-  if (navigator.clipboard && lastShareText) {
-    navigator.clipboard.writeText(lastShareText);
-    alert('تم نسخ تفاصيل بطاقة الصفقة جاهزة للمشاركة!');
-  }
-}
-
-const DEFAULT_ADMIN_PIN = '2026';
-
-function getAdminPin() {
-  return localStorage.getItem('ma8er_admin_pin') || DEFAULT_ADMIN_PIN;
-}
-
-function isAdminUnlocked() {
-  return sessionStorage.getItem('ma8er_admin_unlocked') === '1';
-}
-
-function onHamburgerClick() {
-  if (isAdminUnlocked()) {
-    openDrawer();
-  } else {
-    document.getElementById('pinInput').value = '';
-    document.getElementById('pinError').classList.remove('show');
-    openModal('pinModal');
-    setTimeout(() => document.getElementById('pinInput').focus(), 120);
-  }
-}
-
-function verifyPin() {
-  const entered = document.getElementById('pinInput').value.trim();
-  const errEl = document.getElementById('pinError');
-  if (entered === getAdminPin()) {
-    errEl.classList.remove('show');
-    sessionStorage.setItem('ma8er_admin_unlocked', '1');
-    closeModal('pinModal');
-    syncAdminUI();
-    openDrawer();
-  } else {
-    errEl.classList.add('show');
-  }
-}
-
-function openDrawer() {
-  document.getElementById('drawerBackdrop').classList.add('open');
-  document.getElementById('adminDrawer').classList.add('open');
-}
-
-function closeDrawer() {
-  document.getElementById('drawerBackdrop').classList.remove('open');
-  document.getElementById('adminDrawer').classList.remove('open');
-}
-
-function applyAdminToggles() {
-  const showSniper = document.getElementById('toggleSniperPanel').checked;
-  const showServer = document.getElementById('toggleServerBtn').checked;
-  localStorage.setItem('ma8er_show_sniper', showSniper ? '1' : '0');
-  localStorage.setItem('ma8er_show_server', showServer ? '1' : '0');
-  syncAdminUI();
-
-  if (showSniper && isAdminUnlocked()) {
-    const panel = document.getElementById('sniperSectionPanel');
-    closeDrawer();
-    if (panel) {
-      setTimeout(() => panel.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
-    }
-  }
-}
-
-function syncAdminUI() {
-  const savedSniper = localStorage.getItem('ma8er_show_sniper');
-  const savedServer = localStorage.getItem('ma8er_show_server');
-  const showSniper = savedSniper === null ? true : savedSniper === '1';
-  const showServer = savedServer === '1';
-
-  const tSniper = document.getElementById('toggleSniperPanel');
-  const tServer = document.getElementById('toggleServerBtn');
-  if (tSniper) tSniper.checked = showSniper;
-  if (tServer) tServer.checked = showServer;
-
-  const sniperPanel = document.getElementById('sniperSectionPanel');
-  if (sniperPanel) {
-    sniperPanel.classList.toggle('admin-hidden', !showSniper);
-  }
-  const serverBtn = document.getElementById('serverSettingsBtn');
-  if (serverBtn) {
-    serverBtn.classList.toggle('admin-hidden', !showServer);
-  }
-}
-
-function saveNewPin() {
-  const np = document.getElementById('newPinInput').value.trim();
-  if (!np) return;
-  localStorage.setItem('ma8er_admin_pin', np);
-  document.getElementById('newPinInput').value = '';
-  const msg = document.getElementById('pinSavedMsg');
-  msg.style.display = 'block';
-  setTimeout(() => { msg.style.display = 'none'; }, 2500);
-}
-
-function lockAdminSession() {
-  sessionStorage.removeItem('ma8er_admin_unlocked');
-  localStorage.setItem('ma8er_show_server', '0');
-  closeDrawer();
-  syncAdminUI();
-}
-
-let autoRefreshTimer;
-function usMarketOpen() {
-  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
-    .formatToParts(new Date()).map(x => [x.type, x.value]));
-  const m = Number(p.hour) * 60 + Number(p.minute);
-  return !['Sat', 'Sun'].includes(p.weekday) && m >= 570 && m < 960;
-}
-const priceAge = () => state.marketTime ? Math.max(0, Math.round(Date.now() / 1000 - state.marketTime)) : null;
-
-function renderPlan() {
-  const box = document.getElementById('planBox');
-  const clock = document.getElementById('liveClock');
-  if (clock) {
-    const open = usMarketOpen();
-    const age = priceAge();
-    clock.textContent = `السوق الأمريكي: ${open ? 'مفتوح' : 'مغلق'}${age !== null ? ` • عمر السعر: ${age}ث` : ''}`;
-  }
-  if (!box) return;
-  const pick = (state.picks && state.picks[0]) || null;
-  if (!pick) {
-    box.textContent = 'خطة الدخول: لا يوجد عقد مطابق للشروط الحالية — راجع الفلاتر أو الميزانية.';
-    return;
-  }
-  const dir = state.trend && state.trend.direction ? state.trend.direction : 'NEUTRAL';
-  const slRaw = Number(document.getElementById('slPctInput')?.value);
-  const slValid = Number.isFinite(slRaw) && slRaw >= 1 && slRaw <= 99;
-  const plan = getAdaptivePlan(pick);
-  const stopTxt = slValid ? `$${Math.max(0.01, pick.mid * (1 - slRaw / 100)).toFixed(2)}` : '—';
-  const stopLbl = slValid ? `${slRaw}%` : '—';
-  const capital = Number(document.getElementById('budgetInput')?.value);
-  const qty = (capital > 0) ? sizeFor(pick, capital) : 0;
-  const exitPlan = qty >= 2
-    ? `بيع ${Math.floor(qty / 2)} عقود من ${qty} عند الهدف`
-    : (qty === 1 ? 'خطة لعقد واحد: تأمين الربح عند الهدف أو الخروج عند الوقف' : 'خطة الخروج: أدخل ميزانيتك لحساب الكمية');
-  const warn = dir === 'NEUTRAL' ? ' • ⚠️ الاتجاه محايد' : '';
-  const earnWarn = ' • ⚠️ الأرباح: غير متاحة، تحقق يدوياً';
-  box.innerHTML = `<strong>خطة الدخول (${dir}):</strong> ${pick.ticker} ${pick.type} $${pick.strike.toFixed(2)} (${pick.expDate}) • دخول Mid: <strong>$${pick.mid.toFixed(2)}</strong> • وقف (${stopLbl}): <strong>${stopTxt}</strong> • هدف (+${plan.tpPct}%): <strong>$${plan.tpPrice.toFixed(2)}</strong> • ${exitPlan}${warn}${earnWarn}`;
-}
-
-window.addEventListener('DOMContentLoaded', () => {
-  const tInp = document.getElementById('tickerInput');
-  if (tInp) {
-    tInp.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        changeTicker(tInp.value);
-      }
-    });
-  }
-  syncAdminUI();
-  loadTradingView(state.ticker);
-  fetchOptionsData();
-  renderPlan();
-  autoRefreshTimer = setInterval(() => {
-    renderPlan();
-    if (!document.hidden && Date.now() - (state.sliderAt || 0) > 60000) fetchOptionsData(state.selectedExp);
-  }, 60000);
-  document.addEventListener('input', e => { if (e.target.type === 'range') state.sliderAt = Date.now(); });
-});
-
-// شاشة الترحيب لمدة 3 ثوانٍ عند فتح التطبيق المثبّت فقط
-(function() {
-  const splash = document.getElementById('appSplash');
-  if (!splash) return;
-  const isApp = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-  if (!isApp) {
-    splash.remove();
-    return;
-  }
-  splash.style.display = 'flex';
-  window.addEventListener('load', () => {
-    setTimeout(() => {
-      splash.classList.add('hide');
-      setTimeout(() => splash.remove(), 550);
-    }, 3000);
-  });
-})();
-</script>
-</body>
-</html>
+    document.getElementById('minDeltaFilter
