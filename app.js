@@ -344,6 +344,7 @@ function processContracts() {
   state.processed = list;
   const kPr = document.getElementById('kpiPrice'); if (kPr) kPr.textContent = `$${S.toFixed(2)}`;
   const kEx = document.getElementById('kpiActiveExp'); if (kEx) kEx.textContent = `${formatExpDate(expTs)} (${dte} يوم)`;
+  const tvN = document.getElementById('tvNotice'); if (tvN) tvN.textContent = `شارت ${state.ticker} • سعر الموقع: $${Number(S || 0).toFixed(2)} • تحقق من تطابق السعر وتأخير المزود قبل التنفيذ.`;
   computeUnifiedWalls();
   renderGammaWalls();
   renderAll();
@@ -357,7 +358,7 @@ function renderGammaWalls() {
   const keys = Object.keys(map).map(Number).sort((a, b) => b - a).slice(0, 14);
   const maxT = Math.max(1, ...keys.map(k => map[k].c + map[k].p));
   const box = document.getElementById('gammaWallsBox'); if (!box) return;
-  box.innerHTML = `<div style="font-size:12px; color:var(--cyan); margin-bottom:8px;">الانتهاء ${w.expDate}: Call Wall $${w.callWall} • Put Wall $${w.putWall} • المنتصف $${w.mid}</div>` +
+  box.innerHTML = `<div style="font-size:12px; color:var(--cyan); margin-bottom:8px;">الانتهاء ${w.expDate}: Call Wall $${w.callWall} • Put Wall $${w.putWall} • المنتصف $${w.mid} • عقود: C=${state.rawCalls.length} / P=${state.rawPuts.length}</div>` +
     keys.map(k => `<div class="wall-row"><div class="wall-strike" style="width:140px;">$${k.toFixed(2)} ${k === w.spotStrike ? '[Spot]' : ''}</div><div class="wall-bars"><div class="bar-call" style="width:${map[k].c / maxT * 100}%"></div><div class="bar-put" style="width:${map[k].p / maxT * 100}%"></div></div><div class="wall-info">C:${map[k].c.toLocaleString()} | P:${map[k].p.toLocaleString()}</div></div>`).join('');
 }
 
@@ -410,6 +411,8 @@ function renderAll() {
     document.getElementById('spotAnalyzeBtn').onclick = () => analyzeContract(best.id);
   }
   const kStr = document.getElementById('kpiStrongCount'); if (kStr) kStr.textContent = String(filtered.filter(c => c.score >= 75).length);
+  const topSub = document.getElementById('kpiTopScoreSub');
+  if (topSub) { const maxS = filtered.length ? Math.max(...filtered.map(c => c.score)) : 0; topSub.textContent = `أعلى تقييم في الجدول: ${maxS}/100`; }
 
   const tbody = document.getElementById('contractsBody');
   if (tbody) {
@@ -419,8 +422,8 @@ function renderAll() {
       <td><span class="${c.type === 'CALL' ? 'type-call' : 'type-put'}">${c.type}</span></td>
       <td>${c.expDate} ${formatDteBadge(c.dte)}</td>
       <td>$${c.strike.toFixed(2)}</td>
-      <td>$${c.bid.toFixed(2)} / $${c.ask.toFixed(2)}</td>
-      <td>${c.spreadPct}%</td><td>${c.delta}</td><td>${c.theta}</td>
+      <td dir="ltr" style="unicode-bidi:isolate;">$${c.bid.toFixed(2)} / $${c.ask.toFixed(2)}</td>
+      <td dir="ltr" style="unicode-bidi:isolate;">${c.spreadPct}%</td><td dir="ltr" style="unicode-bidi:isolate;">${c.delta}</td><td dir="ltr" style="unicode-bidi:isolate;">${c.theta}</td>
       <td>${c.volume.toLocaleString()} / ${c.openInterest.toLocaleString()}</td>
       <td>$${c.breakeven.toFixed(2)}</td>
       <td>${budget > 0 ? c.qty + ' عقد' : '—'}</td>
@@ -523,7 +526,14 @@ function renderScanCardsUI(results) {
   const box = document.getElementById('sniperCardsBox'); if (!box) return;
   const bestC = results.find(c => c.type === 'CALL'), bestP = results.find(c => c.type === 'PUT' && c.id !== bestC?.id), bestV = results.find(c => c.id !== bestC?.id && c.id !== bestP?.id);
   const cards = [bestC && ['أفضل Call', bestC], bestP && ['أفضل Put', bestP], bestV && ['أفضل قيمة', bestV]].filter(Boolean);
-  if (!cards.length) { box.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:16px; color:var(--muted);">لا بطاقة ضمن الشروط الحالية.</div>'; return; }
+  if (!cards.length) {
+    const fallback = (state.processed || []).filter(c => c.score >= 60).sort((a, b) => b.score - a.score)[0];
+    const fbHtml = fallback
+      ? `<div style="margin-top:8px;"><button class="btn btn-gold" onclick="analyzeContract('${fallback.id}')">عرض أفضل عقد من الانتهاء الحالي (${fallback.type} $${fallback.strike.toFixed(2)} • ${fallback.score})</button></div>`
+      : '';
+    box.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:16px; color:var(--muted);">المسح متعدد التواريخ لم يجد عقوداً تطابق SCAN_FILTERS ضمن الشروط الحالية.${fbHtml}</div>`;
+    return;
+  }
   const S = state.spotPrice;
   box.innerHTML = cards.map(([role, c]) => `<div class="sniper-card">
     <div class="sc-head"><div><div style="font-size:11px; color:var(--gold); font-weight:800;">${role}</div><div class="sc-title">${c.ticker} ${c.type} $${c.strike.toFixed(2)}</div><div class="sc-sub">${c.expDate} (${c.dte}d) • Mid $${c.mid.toFixed(2)}</div></div><span class="score-badge score-high">${c.score}</span></div>
