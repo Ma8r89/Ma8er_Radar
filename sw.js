@@ -1,7 +1,8 @@
-const CACHE_NAME = 'options-radar-pro-v12';
+const CACHE_NAME = 'options-radar-pro-v13';
 const ASSETS = [
   './',
   './index.html',
+  './app.js',
   './manifest.json',
   './logo.png',
   './app-icon.png'
