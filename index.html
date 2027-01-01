@@ -722,7 +722,7 @@
       <div class="kpi-sub">السوق الأمريكي • بيانات السلسلة</div>
     </div>
     <div class="kpi">
-      <div class="kpi-label">العقود القوية في السلسلة (Score ≥ 75)</div>
+      <div class="kpi-label">العقود القوية في الجدول (Score ≥ 75)</div>
       <div class="kpi-val" style="color:var(--gold);" id="kpiStrongCount">0</div>
       <div class="kpi-sub" id="kpiActiveExp">تاريخ الانتهاء: جاري التحميل...</div>
     </div>
@@ -742,7 +742,7 @@
   <div class="panel" id="sniperSectionPanel">
     <div class="panel-header">
       <h2>🎯 فلاتر الاقتناص وحاسبة إدارة رأس المال</h2>
-      <button class="btn" onclick="resetFilters()">↺ إعادة تعيين الفلاتر (دون الميزانية/الوقف)</button>
+      <button class="btn" onclick="resetFilters()">↺ إعادة تعيين الفلاتر (يبقي الانتهاء والميزانية والوقف)</button>
     </div>
 
     <!-- Smart Presets -->
@@ -789,42 +789,42 @@
       </div>
       <div class="field">
         <label>أقصى سعر للعقد ($)</label>
-        <input type="number" id="maxPriceFilter" value="25" min="0.5" step="0.5" onchange="renderAll()">
+        <input type="number" id="maxPriceFilter" oninput="renderAll()" value="25" min="0.5" step="0.5" onchange="renderAll()">
       </div>
     </div>
 
     <!-- Advanced Toggle Bar -->
     <div class="adv-toggle-bar">
       <button class="btn" id="advToggleBtn" onclick="toggleAdvancedFilters()">⚙️ إظهار فلاتر السيولة واليونانيات المتقدمة</button>
-      <div class="gamma-flip-pill">🔄 منتصف الجدارين (ليس Gamma Flip): <strong id="gammaFlipVal">$0.00</strong> <span class="tip" data-tip="المستوى السعري الذي يتحول عنده سلوك صناع السوق من تهدئة التذبذب إلى تسارعه.">؟</span></div>
+      <div class="gamma-flip-pill">🔄 منتصف الجدارين (ليس Gamma Flip): <strong id="gammaFlipVal">$0.00</strong> <span class="tip" data-tip="متوسط حسابي بسيط بين Call Wall وPut Wall للعرض فقط؛ ليس Gamma Flip ولا يمثل نقطة انقلاب صناع السوق.">؟</span></div>
     </div>
 
     <!-- Collapsible Advanced Filters -->
-    <div class="adv-box" id="advFiltersBox">
+    <div class="adv-box" id="advFiltersBox"><div id="deltaWarnBox" style="display:none; margin-bottom:10px; padding:8px 10px; border-radius:8px; background:var(--red-bg); border:1px solid rgba(239,68,68,0.45); color:#fca5a5; font-size:12px;">⚠️ مدى Delta متناقض: الحد الأدنى أكبر من الحد الأقصى.</div>
       <div class="filters-grid">
         <div class="field">
           <label>أقصى فارق سعري (Spread %) <span class="tip" data-tip="الفرق بين سعر العرض والطلب. كلما قلّ عن 5% كان التنفيذ أفضل.">؟</span></label>
-          <input type="number" id="maxSpreadFilter" value="10" min="1" max="100" step="1" onchange="renderAll()">
+          <input type="number" id="maxSpreadFilter" oninput="renderAll()" value="10" min="1" max="100" step="1" onchange="renderAll()">
         </div>
         <div class="field">
           <label>الحد الأدنى للحجم (Min Volume) <span class="tip" data-tip="عدد العقود المتداولة اليوم. يدل على نشاط لحظي.">؟</span></label>
-          <input type="number" id="minVolFilter" value="100" min="0" step="100" onchange="renderAll()">
+          <input type="number" id="minVolFilter" oninput="renderAll()" value="100" min="0" step="100" onchange="renderAll()">
         </div>
         <div class="field">
           <label>العقود المفتوحة (Min OI) <span class="tip" data-tip="إجمالي العقود القائمة غير المغلقة. يدل على عمق السيولة.">؟</span></label>
-          <input type="number" id="minOiFilter" value="250" min="0" step="500" onchange="renderAll()">
+          <input type="number" id="minOiFilter" oninput="renderAll()" value="250" min="0" step="500" onchange="renderAll()">
         </div>
         <div class="field">
           <label>أقل دلتا (Min |Delta|) <span class="tip" data-tip="حساسية سعر العقد لكل تحرك 1$ في السهم.">؟</span></label>
-          <input type="number" id="minDeltaFilter" value="0" min="0" max="1" step="0.05" onchange="renderAll()">
+          <input type="number" id="minDeltaFilter" oninput="renderAll()" value="0" min="0" max="1" step="0.05" onchange="renderAll()">
         </div>
         <div class="field">
           <label>أقصى دلتا (Max |Delta|)</label>
-          <input type="number" id="maxDeltaFilter" value="1" min="0" max="1" step="0.05" onchange="renderAll()">
+          <input type="number" id="maxDeltaFilter" value="1" min="0" max="1" step="0.05" oninput="renderAll()" onchange="renderAll()">
         </div>
         <div class="field">
           <label>أقصى تقلب ضمني (Max IV %) <span class="tip" data-tip="توقعات السوق لمدى تذبذب السهم. الارتفاع المفرط يزيد خطر التآكل.">؟</span></label>
-          <input type="number" id="maxIvFilter" value="90" min="5" max="300" step="5" onchange="renderAll()">
+          <input type="number" id="maxIvFilter" oninput="renderAll()" value="90" min="5" max="300" step="5" onchange="renderAll()">
         </div>
         <div class="field">
           <label>الموقع السعري (Moneyness) <span class="tip" data-tip="ITM داخل الربح، ATM عند سعر السهم، OTM خارج الربح.">؟</span></label>
@@ -837,7 +837,7 @@
         </div>
         <div class="field">
           <label>القرب من جدران OI (%) <span class="tip" data-tip="يعرض فقط العقود القريبة من جدار المقاومة Call Wall أو الدعم Put Wall.">؟</span></label>
-          <input type="number" id="wallProxFilter" value="100" min="0.5" max="100" step="0.5" onchange="renderAll()">
+          <input type="number" id="wallProxFilter" oninput="renderAll()" value="100" min="0.5" max="100" step="0.5" onchange="renderAll()">
         </div>
         <div class="field" style="display:flex; align-items:flex-end;">
           <label class="toggle-check">
@@ -895,7 +895,7 @@
   <div class="panel">
     <div class="panel-header">
       <h2>🎯 نتائج الاقتناص وبطاقات العقود الذكية (Sniper Results &amp; P&amp;L Simulator)</h2>
-      <span style="font-size:12px; color:var(--muted);">أفضل Call • أفضل Put • أفضل قيمة مقابل مخاطرة</span>
+      <span id="activeStrategyBadge" style="font-size:12px; color:var(--cyan);">الوضع: متوازن • الجدول يعكس شروط الاستراتيجية</span>
     </div>
     <div id="scanStatusBar" style="display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:center; font-size:12px; color:var(--cyan); background:var(--bg); border:1px solid var(--border); padding:8px 12px; border-radius:9px; margin-bottom:8px;">
       <span id="scanProgressText">المسح التلقائي: جاهز</span>
@@ -999,15 +999,49 @@
       <span>جميع الحقوق محفوظة © 2026 — MA8ER PLUS+ FOR TECH SERVICES</span>
     </div>
     <div style="margin-bottom:8px; font-size:12px; display:flex; gap:14px; justify-content:center; flex-wrap:wrap;">
-      <a href="#sniperSectionPanel" style="color:var(--cyan); text-decoration:none;">منهجية Score</a>
-      <a href="#favModal" onclick="event.preventDefault(); openModal('favModal');" style="color:var(--cyan); text-decoration:none;">الخصوصية (حفظ محلي)</a>
-      <a href="mailto:ma8er.plus@example.com" style="color:var(--gold); text-decoration:none;">التواصل</a>
+      <a href="#methodModal" onclick="event.preventDefault(); openModal('methodModal');" style="color:var(--cyan); text-decoration:none;">منهجية Score</a>
+      <a href="#privacyModal" onclick="event.preventDefault(); openModal('privacyModal');" style="color:var(--cyan); text-decoration:none;">الخصوصية (حفظ محلي)</a>
+      <button type="button" class="btn" style="padding:3px 9px; font-size:11.5px; color:var(--gold);" onclick="openModal('privacyModal')">تنويه البيانات</button>
     </div>
     <div class="footer-sub">
       تطوير وتصميم: <strong style="color:var(--cyan);">MA8ER PLUS+</strong> • منصة رادار الخيارات الذكي (Options Radar Pro)<br>
       المصدر: Yahoo Finance عبر Google Apps Script • وتيرة التحديث التلقائي: كل 60 ثانية (عند عدم إخفاء الصفحة) • تنويه: قد تتأخر البيانات أو تُخزّن مؤقتاً؛ تاريخ OI غير مستقل (تُحدّث عادةً مرة يومياً) • ليست توصية استثمارية.
     </div>
   </footer>
+</div>
+
+
+<!-- Methodology Modal -->
+<div class="modal-backdrop" id="methodModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>📐 منهجية Score والفلاتر</h3>
+      <button class="btn" onclick="closeModal('methodModal')">✕ إغلاق</button>
+    </div>
+    <div style="font-size:13px; line-height:1.8; color:var(--text);">
+      <p><strong>Score (0–100)</strong> يقيس جودة التنفيذ وجاذبية العقد، ولا يتنبأ باتجاه السهم:</p>
+      <ul style="padding-right:18px; margin:6px 0;">
+        <li><strong>جودة التنفيذ (35):</strong> السبريد (20)، العقود المفتوحة OI (9)، الحجم (6).</li>
+        <li><strong>جاذبية الرهان (65):</strong> الثيتا اليومية (15)، التعادل مقابل الحركة المتوقعة (20)، الدلتا (15)، IV مقابل ATM (15).</li>
+        <li><strong>الاستبعاد التلقائي:</strong> عقد منتهٍ، غياب Bid/Ask، سعر دون القيمة الذاتية، IV خارج 5%–300%، سبريد &gt; 12%، |Delta| &lt; 0.15، أو OI &lt; 100.</li>
+      </ul>
+      <p style="color:var(--muted); font-size:12px;">تأخير سلسلة الخيارات وتاريخ/حداثة OI: غير منشورين من المصدر ولا يتم تخمينهما.</p>
+    </div>
+  </div>
+</div>
+
+<!-- Privacy Modal -->
+<div class="modal-backdrop" id="privacyModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>🔒 الخصوصية وحفظ البيانات</h3>
+      <button class="btn" onclick="closeModal('privacyModal')">✕ إغلاق</button>
+    </div>
+    <div style="font-size:13px; line-height:1.8; color:var(--text);">
+      <p>يتم حفظ المفضلة والملاحظات وإعدادات الخادم محلياً في متصفحك (<code>localStorage</code>) ولا تُرفع إلى خادم خارجي من طرفنا.</p>
+      <p style="color:var(--muted); font-size:12px;">طلبات الأسعار والسلاسل تمر عبر Google Apps Script إلى Yahoo Finance.</p>
+    </div>
+  </div>
 </div>
 
 <!-- Settings Modal -->
@@ -1073,7 +1107,7 @@
       <h3>📋 كل النتائج المرتبة عبر التواريخ الممسوحة</h3>
       <button class="btn" onclick="closeModal('allRankedModal')">✕ إغلاق</button>
     </div>
-    <div id="allRankedMeta" style="font-size:12px; color:var(--muted); margin-bottom:10px;"></div>
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;"><div id="allRankedMeta" style="font-size:12px; color:var(--muted);"></div><label style="font-size:12px; color:var(--gold); display:inline-flex; gap:6px; align-items:center;"><input type="checkbox" id="showExcludedRanked" onchange="openAllRankedModal()"> إظهار المستبعدة وأسبابها</label></div>
     <div class="table-wrap">
       <table>
         <thead>
