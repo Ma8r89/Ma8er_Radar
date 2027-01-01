@@ -634,6 +634,7 @@
     .container { max-width: 100vw; overflow-x: hidden; }
     .table-wrap { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
     table th:nth-child(5), table td:nth-child(5) { position: sticky; right: 0; background: var(--card); z-index: 2; }
+    .pnl-sim input[type="range"] { direction: ltr; }
   }
 </style>
 </head>
@@ -742,7 +743,7 @@
   <div class="panel" id="sniperSectionPanel">
     <div class="panel-header">
       <h2>🎯 فلاتر الاقتناص وحاسبة إدارة رأس المال</h2>
-      <button class="btn" onclick="resetFilters()">↺ إعادة تعيين الفلاتر (يبقي الانتهاء والميزانية والوقف)</button>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;"><button class="btn" onclick="resetFilters()">↺ إعادة الفلاتر فقط</button><button class="btn btn-gold" onclick="resetAllState()">⟲ إعادة تعيين شاملة (الوضع/المزلق/الوقف)</button></div>
     </div>
 
     <!-- Smart Presets -->
@@ -959,6 +960,7 @@
       <h2>📈 شارت <span id="chartTickerLbl">NVDA</span> الفني الحي (فلتر توقيت الدخول — TradingView)</h2>
       <button class="btn" onclick="toggleChart()">إظهار / إخفاء الشارت</button>
     </div>
+    <div id="tvNotice" style="font-size:11.5px; color:var(--muted); margin-bottom:8px;">ملاحظة: شارت TradingView قد يعتمد على مزود/تأخير مختلف عن سعر الموقع؛ تحقق من التطابق قبل التنفيذ.</div>
     <div id="tvContainer" style="height:360px; border-radius:10px; overflow:hidden;"></div>
   </div>
 
