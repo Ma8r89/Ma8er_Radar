@@ -32,8 +32,7 @@
   * { box-sizing: border-box; font-family: system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif; }
   body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 24px; }
   .container { max-width: 1380px; margin: 0 auto; padding: 14px; }
-  
-  /* Top Header */
+
   .topbar {
     display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
     gap: 12px; background: linear-gradient(135deg, #131a2a 0%, #0f172a 100%);
@@ -44,33 +43,26 @@
   .brand { display: flex; align-items: center; gap: 14px; flex: 1; min-width: 260px; }
   .brand-logo {
     width: 78px; height: 78px; border-radius: 18px; object-fit: contain;
-    background: transparent;
-    border: 2px solid rgba(56, 189, 248, 0.45);
-    box-shadow: 0 0 18px rgba(56, 189, 248, 0.25);
-    padding: 4px;
-    flex-shrink: 0;
+    background: transparent; border: 2px solid rgba(56, 189, 248, 0.45);
+    box-shadow: 0 0 18px rgba(56, 189, 248, 0.25); padding: 4px; flex-shrink: 0;
   }
   .brand-text { display: flex; flex-direction: column; justify-content: center; }
   .brand-title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .brand h1 {
     margin: 0; font-size: 20px; font-weight: 900; letter-spacing: 0.3px;
     background: linear-gradient(90deg, #ffffff 0%, #38bdf8 65%, #f59e0b 100%);
-    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-    line-height: 1.25;
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; line-height: 1.25;
   }
   .brand-tag {
     background: rgba(56, 189, 248, 0.14); color: var(--cyan);
     border: 1px solid rgba(56, 189, 248, 0.35);
-    font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px;
-    white-space: nowrap;
+    font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px; white-space: nowrap;
   }
   .brand p { margin: 4px 0 0; font-size: 12px; color: var(--muted); line-height: 1.4; }
-  
-  /* Actions single horizontal row */
+
   .actions {
     display: flex; flex-wrap: nowrap; gap: 8px; align-items: center;
-    overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none;
-    padding: 2px 0;
+    overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding: 2px 0;
   }
   .actions::-webkit-scrollbar { display: none; }
   .btn {
@@ -83,7 +75,7 @@
   .btn-green { background: var(--green); color: #041d14; border-color: var(--green); }
   .btn-green:hover { background: #34d399; }
   .btn-gold { background: var(--gold-bg); color: var(--gold); border-color: rgba(245,158,11,0.4); }
-  
+
   .status-pill {
     display: inline-flex; align-items: center; gap: 6px; padding: 7px 11px;
     border-radius: 99px; font-size: 12px; font-weight: 700;
@@ -99,22 +91,17 @@
     display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
   }
 
-  /* Ticker Search Bar */
   .ticker-bar {
     display: flex; flex-direction: column; gap: 10px;
     background: var(--card); border: 1px solid var(--border);
     padding: 12px 14px; border-radius: 12px; margin-bottom: 14px;
   }
-  .ticker-search-row {
-    display: flex; gap: 8px; align-items: center; width: 100%;
-  }
+  .ticker-search-row { display: flex; gap: 8px; align-items: center; width: 100%; }
   .ticker-input {
     background: var(--bg); border: 1px solid var(--border); color: var(--text);
     padding: 8px 12px; border-radius: 8px; width: 130px; font-weight: 700; text-transform: uppercase;
   }
-  .quick-tickers {
-    display: flex; flex-wrap: wrap; gap: 5px; align-items: center; width: 100%;
-  }
+  .quick-tickers { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; width: 100%; }
   .chip {
     background: var(--card2); border: 1px solid var(--border); color: var(--muted);
     padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer;
@@ -122,75 +109,15 @@
   }
   .chip.active, .chip:hover { background: var(--blue-bg); color: #60a5fa; border-color: var(--blue); }
 
-  /* KPI Cards - 2x2 Grid on ALL screens */
-  .kpi-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-    margin-bottom: 14px;
-  }
+  .kpi-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
   .kpi {
     background: var(--card); border: 1px solid var(--border); border-radius: 12px;
-    padding: 12px 14px;
-    display: flex; flex-direction: column; justify-content: center;
+    padding: 12px 14px; display: flex; flex-direction: column; justify-content: center;
   }
   .kpi-label { font-size: 11.5px; color: var(--muted); margin-bottom: 5px; line-height: 1.3; }
   .kpi-val { font-size: 22px; font-weight: 800; line-height: 1.2; }
   .kpi-sub { font-size: 10.5px; color: var(--muted); margin-top: 4px; line-height: 1.3; }
 
-  /* Responsive Design: Tablet */
-  @media (max-width: 900px) {
-    .topbar { flex-direction: column; align-items: stretch; padding: 12px 14px; gap: 10px; }
-    .actions { width: 100%; justify-content: space-between; }
-    .brand-logo { width: 72px; height: 72px; }
-    .brand h1 { font-size: 18px; }
-  }
-
-  /* Responsive Design: Mobile */
-  @media (max-width: 600px) {
-    .container { padding: 10px; }
-    .topbar { padding: 10px 12px; gap: 10px; border-radius: 12px; }
-    .brand { gap: 12px; min-width: 0; }
-    .brand-logo { width: 68px; height: 68px; }
-    .brand h1 { font-size: 16px; }
-    .brand-tag { font-size: 9.5px; padding: 1px 6px; }
-    .brand p { font-size: 10.5px; }
-    .actions {
-      gap: 5px;
-      justify-content: space-between;
-      width: 100%;
-    }
-    .status-pill {
-      padding: 6px 8px;
-      font-size: 10.5px;
-      gap: 4px;
-    }
-    .btn {
-      padding: 6px 8px;
-      font-size: 10.5px;
-      border-radius: 8px;
-      gap: 3px;
-    }
-    .ticker-bar { padding: 10px 12px; gap: 8px; }
-    .ticker-search-row { justify-content: flex-start; }
-    .ticker-input { flex: 1; min-width: 0; padding: 7px 10px; font-size: 12px; }
-    .chip { padding: 4px 7px; font-size: 10px; border-radius: 6px; }
-    .kpi-grid { gap: 8px; }
-    .kpi { padding: 10px 11px; border-radius: 11px; }
-    .kpi-label { font-size: 10.5px; }
-    .kpi-val { font-size: 19px; }
-    .kpi-sub { font-size: 9.5px; }
-    .spotlight { padding: 12px 14px; }
-    .spot-title { font-size: 13.5px; }
-    .spot-desc { font-size: 12px; }
-    .panel { padding: 12px; }
-    .panel-header h2 { font-size: 13.5px; }
-    .scen-grid { grid-template-columns: repeat(3, 1fr); gap: 6px; }
-    .wall-info { width: 130px; font-size: 10px; }
-    .wall-strike { width: 65px; font-size: 11px; }
-  }
-
-  /* Spotlight Card */
   .spotlight {
     background: linear-gradient(135deg, rgba(16,185,129,0.14), rgba(19,26,42,0.95));
     border: 1px solid rgba(16,185,129,0.45); border-radius: 14px; padding: 16px 18px;
@@ -207,18 +134,13 @@
   .spot-box span { display: block; font-size: 11px; color: var(--muted); }
   .spot-box strong { font-size: 15px; color: var(--text); }
 
-  /* Sections */
   .panel {
     background: var(--card); border: 1px solid var(--border); border-radius: 14px;
     padding: 16px; margin-bottom: 14px;
   }
-  .panel-header {
-    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
-    margin-bottom: 12px;
-  }
+  .panel-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
   .panel-header h2 { margin: 0; font-size: 15px; display: flex; align-items: center; gap: 8px; }
 
-  /* Filters Grid */
   .filters-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; }
   .field label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 5px; }
   .field select, .field input {
@@ -226,7 +148,6 @@
     padding: 8px 10px; border-radius: 8px; font-size: 13px;
   }
 
-  /* Gamma Walls */
   .wall-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 12px; }
   .wall-strike { width: 75px; font-weight: 700; text-align: left; direction: ltr; }
   .wall-bars { flex: 1; display: flex; height: 14px; background: var(--bg); border-radius: 7px; overflow: hidden; }
@@ -234,71 +155,30 @@
   .bar-put { background: var(--red); height: 100%; }
   .wall-info { width: 175px; font-size: 11px; color: var(--muted); text-align: left; direction: ltr; }
 
-  /* Table */
   .table-wrap { overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 1050px; }
   th {
     background: var(--card2); color: var(--muted); font-weight: 700; text-align: right;
-    padding: 11px 10px; border-bottom: 1px solid var(--border); cursor: pointer; user-select: none;
-    white-space: nowrap; transition: 0.15s;
+    padding: 11px 10px; border-bottom: 1px solid var(--border); cursor: pointer; user-select: none; white-space: nowrap;
   }
-  th:hover { color: var(--text); background: #222e47; }
   th.no-sort { cursor: default; }
-  th.no-sort:hover { color: var(--muted); background: var(--card2); }
   .sort-arrow { font-size: 10px; margin-right: 4px; color: var(--gold); }
   td { padding: 10px; border-bottom: 1px solid rgba(38,50,77,0.55); vertical-align: middle; white-space: nowrap; }
-  tr:hover td { background: rgba(59,130,246,0.06); }
 
-  .score-badge {
-    display: inline-block; padding: 4px 9px; border-radius: 7px; font-weight: 800; font-size: 12px;
-  }
+  .score-badge { display: inline-block; padding: 4px 9px; border-radius: 7px; font-weight: 800; font-size: 12px; }
   .score-high { background: var(--gold-bg); color: var(--gold); border: 1px solid rgba(245,158,11,0.4); }
   .score-mid { background: var(--blue-bg); color: #60a5fa; border: 1px solid rgba(59,130,246,0.4); }
   .score-low { background: rgba(148,163,184,0.12); color: var(--muted); }
-
   .type-call { background: var(--green-bg); color: var(--green); padding: 3px 8px; border-radius: 6px; font-weight: 800; font-size: 11px; }
   .type-put { background: var(--red-bg); color: var(--red); padding: 3px 8px; border-radius: 6px; font-weight: 800; font-size: 11px; }
   .dte-pill { display: inline-block; background: var(--card2); border: 1px solid var(--border); padding: 2px 6px; border-radius: 5px; font-size: 11px; color: #93c5fd; margin-top: 2px; }
   .star-btn { background: none; border: none; font-size: 17px; cursor: pointer; color: var(--muted); }
   .star-btn.saved { color: var(--gold); }
 
-  /* Footer */
-  .app-footer {
-    margin-top: 24px; padding: 18px 16px; background: var(--card);
-    border: 1px solid var(--border); border-radius: 14px;
-    text-align: center; font-size: 13px; color: var(--muted);
-  }
-  .footer-brand {
-    display: inline-flex; align-items: center; gap: 10px;
-    font-weight: 800; color: var(--text); font-size: 14px; margin-bottom: 6px;
-  }
-  .footer-brand img {
-    width: 30px; height: 30px; border-radius: 8px; object-fit: contain;
-    background: transparent; border: 1px solid rgba(56,189,248,0.45); padding: 2px;
-  }
-  .footer-sub { font-size: 11px; color: var(--muted); line-height: 1.6; }
-
-  /* Modals */
-  .modal-backdrop {
-    position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: none;
-    justify-content: center; align-items: center; padding: 16px; z-index: 999;
-  }
-  .modal-backdrop.open { display: flex; }
-  .modal {
-    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
-    width: 100%; max-width: 600px; max-height: 90vh; overflow-y: auto; padding: 18px;
-  }
-  .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
-  .modal-head h3 { margin: 0; font-size: 16px; }
-  .scen-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
-  .scen-box { background: var(--bg); border: 1px solid var(--border); padding: 10px; border-radius: 9px; text-align: center; }
-
-  /* Market Sentiment Bar */
   .sentiment-bar {
     display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
     gap: 10px; background: linear-gradient(90deg, #0f172a 0%, #131b2e 100%);
-    border: 1px solid rgba(56, 189, 248, 0.25);
-    border-radius: 12px; padding: 9px 14px; margin-bottom: 12px; font-size: 12px;
+    border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 12px; padding: 9px 14px; margin-bottom: 12px; font-size: 12px;
   }
   .sentiment-items { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
   .sent-item { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
@@ -308,344 +188,109 @@
   .sent-val-gold { color: var(--gold); }
   .event-badge {
     display: inline-flex; align-items: center; gap: 6px;
-    background: rgba(245, 158, 11, 0.14); color: var(--gold);
-    border: 1px solid rgba(245, 158, 11, 0.4);
-    padding: 4px 12px; border-radius: 99px; font-size: 11px; font-weight: 700;
-    max-width: 100%; white-space: nowrap; direction: ltr;
-  }
-  @media (max-width: 640px) {
-    .event-badge { white-space: normal; text-align: center; justify-content: center; border-radius: 12px; min-width: 0; flex: 1 1 auto; font-size: 10.5px; line-height: 1.5; }
+    background: rgba(245, 158, 11, 0.14); color: var(--gold); border: 1px solid rgba(245, 158, 11, 0.4);
+    padding: 4px 12px; border-radius: 99px; font-size: 11px; font-weight: 700; max-width: 100%; direction: ltr;
   }
 
-  /* Smart Presets */
-  .presets-row {
-    display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px;
-  }
+  .presets-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
   .preset-btn {
-    flex: 1; min-width: 155px;
-    background: var(--card2); border: 1px solid var(--border); color: var(--text);
+    flex: 1; min-width: 155px; background: var(--card2); border: 1px solid var(--border); color: var(--text);
     padding: 9px 11px; border-radius: 10px; cursor: pointer; font-size: 12px; font-weight: 700;
-    display: flex; flex-direction: column; align-items: flex-start; gap: 3px;
-    transition: 0.18s; text-align: right;
+    display: flex; flex-direction: column; align-items: flex-start; gap: 3px; text-align: right;
   }
   .preset-btn small { font-size: 10px; color: var(--muted); font-weight: 500; }
-  .preset-btn:hover, .preset-btn.active {
-    border-color: var(--gold); background: rgba(245, 158, 11, 0.12);
-    box-shadow: 0 0 12px rgba(245, 158, 11, 0.15);
-  }
-  .preset-btn.active { color: #fde68a; }
+  .preset-btn.active { border-color: var(--gold); background: rgba(245, 158, 11, 0.12); color: #fde68a; }
 
-  /* Tooltip */
   .tip {
-    display: inline-flex; align-items: center; justify-content: center;
-    width: 15px; height: 15px; border-radius: 50%;
-    background: rgba(56, 189, 248, 0.16); color: var(--cyan);
-    border: 1px solid rgba(56, 189, 248, 0.4);
-    font-size: 10px; font-weight: 800; cursor: help;
-    margin-right: 4px; position: relative; vertical-align: middle;
+    display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; border-radius: 50%;
+    background: rgba(56, 189, 248, 0.16); color: var(--cyan); border: 1px solid rgba(56, 189, 248, 0.4);
+    font-size: 10px; font-weight: 800; cursor: help; margin-right: 4px; position: relative;
   }
-  .tip:hover::after, .tip:focus::after {
-    content: attr(data-tip);
-    position: absolute; bottom: 130%; right: 0; z-index: 50;
-    width: 220px; background: #0f172a; color: #f1f5f9;
-    border: 1px solid var(--cyan); border-radius: 8px; padding: 7px 9px;
-    font-size: 11px; font-weight: 500; line-height: 1.45;
-    box-shadow: 0 8px 24px rgba(0,0,0,0.55); pointer-events: none;
-    white-space: normal;
+  .tip:hover::after {
+    content: attr(data-tip); position: absolute; bottom: 130%; right: 0; z-index: 50; width: 220px;
+    background: #0f172a; color: #f1f5f9; border: 1px solid var(--cyan); border-radius: 8px; padding: 7px 9px;
+    font-size: 11px; line-height: 1.45; pointer-events: none;
   }
 
-  /* Advanced Toggle & Box */
-  .adv-toggle-bar {
-    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
-    margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border);
-  }
-  .gamma-flip-pill {
-    display: inline-flex; align-items: center; gap: 6px;
-    background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.35);
-    color: var(--cyan); padding: 4px 10px; border-radius: 8px; font-size: 11.5px; font-weight: 700;
-  }
-  .adv-box {
-    display: none; margin-top: 12px; padding: 12px;
-    background: rgba(11, 15, 25, 0.55); border: 1px solid var(--border); border-radius: 10px;
-  }
+  .adv-toggle-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border); }
+  .gamma-flip-pill { display: inline-flex; align-items: center; gap: 6px; background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.35); color: var(--cyan); padding: 4px 10px; border-radius: 8px; font-size: 11.5px; font-weight: 700; }
+  .adv-box { display: none; margin-top: 12px; padding: 12px; background: rgba(11, 15, 25, 0.55); border: 1px solid var(--border); border-radius: 10px; }
   .adv-box.open { display: block; }
-  .toggle-check {
-    display: inline-flex; align-items: center; gap: 7px; cursor: pointer;
-    background: var(--bg); border: 1px solid var(--border); padding: 8px 10px;
-    border-radius: 8px; font-size: 12px; font-weight: 700; color: var(--gold); width: 100%;
-  }
+  .toggle-check { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; background: var(--bg); border: 1px solid var(--border); padding: 8px 10px; border-radius: 8px; font-size: 12px; font-weight: 700; color: var(--gold); width: 100%; }
   .toggle-check input { width: auto; accent-color: var(--gold); }
 
-  /* Smart Risk Calculator */
-  .calc-box {
-    margin-top: 14px; padding: 14px; border-radius: 12px;
-    background: linear-gradient(135deg, rgba(19, 27, 46, 0.95), rgba(11, 15, 25, 0.95));
-    border: 1px solid rgba(245, 158, 11, 0.32);
-  }
-  .calc-title { font-size: 13.5px; font-weight: 800; color: var(--gold); margin: 0 0 10px; display: flex; align-items: center; gap: 6px; }
+  .calc-box { margin-top: 14px; padding: 14px; border-radius: 12px; background: linear-gradient(135deg, rgba(19, 27, 46, 0.95), rgba(11, 15, 25, 0.95)); border: 1px solid rgba(245, 158, 11, 0.32); }
+  .calc-title { font-size: 13.5px; font-weight: 800; color: var(--gold); margin: 0 0 10px; }
   .calc-layout { display: grid; grid-template-columns: 1.1fr 1.4fr; gap: 14px; align-items: center; }
-  .pct-btns { display: flex; gap: 6px; margin-top: 6px; }
-  .pct-btn {
-    flex: 1; background: var(--card2); border: 1px solid var(--border); color: var(--text);
-    padding: 5px 8px; border-radius: 7px; font-size: 11px; font-weight: 700; cursor: pointer;
-  }
-  .pct-btn:hover, .pct-btn.active { border-color: var(--gold); color: var(--gold); background: var(--gold-bg); }
   .calc-results { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-  .calc-res-card {
-    background: var(--card); border: 1px solid var(--border); border-radius: 9px; padding: 10px; text-align: center;
-  }
+  .calc-res-card { background: var(--card); border: 1px solid var(--border); border-radius: 9px; padding: 10px; text-align: center; }
   .calc-res-card span { display: block; font-size: 10.5px; color: var(--muted); margin-bottom: 3px; }
   .calc-res-card strong { font-size: 17px; font-weight: 800; }
 
-  /* Sniper Results (3 Smart Cards) */
-  .sniper-cards-grid {
-    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px;
-  }
-  .sniper-card {
-    background: linear-gradient(160deg, #162033 0%, #0f172a 100%);
-    border: 1px solid var(--border); border-radius: 13px; padding: 14px;
-    display: flex; flex-direction: column; gap: 10px; transition: 0.18s;
-  }
-  .sniper-card:hover { border-color: var(--cyan); }
+  .sniper-cards-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .sniper-card { background: linear-gradient(160deg, #162033 0%, #0f172a 100%); border: 1px solid var(--border); border-radius: 13px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
   .sc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
   .sc-title { font-size: 15px; font-weight: 900; color: var(--text); }
   .sc-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
-  .sc-alerts { display: flex; flex-wrap: wrap; gap: 5px; }
-  .sc-alert-red {
-    background: var(--red-bg); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.45);
-    padding: 2px 7px; border-radius: 6px; font-size: 10px; font-weight: 700;
-  }
-  .sc-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-  .sc-m { background: rgba(11, 15, 25, 0.65); border: 1px solid var(--border); border-radius: 7px; padding: 6px; text-align: center; }
-  .sc-m span { display: block; font-size: 9.5px; color: var(--muted); }
-  .sc-m strong { font-size: 12.5px; }
-  .pnl-sim {
-    background: rgba(11, 15, 25, 0.72); border: 1px solid rgba(56, 189, 248, 0.25);
-    border-radius: 9px; padding: 9px 10px;
-  }
+  .pnl-sim { background: rgba(11, 15, 25, 0.72); border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 9px; padding: 9px 10px; }
   .pnl-sim-head { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 5px; }
-  .pnl-sim input[type="range"] { width: 100%; accent-color: var(--cyan); cursor: pointer; }
+  .pnl-sim input[type="range"] { width: 100%; accent-color: var(--cyan); cursor: pointer; direction: ltr; }
   .pnl-sim-out { display: flex; justify-content: space-between; font-size: 12px; font-weight: 800; margin-top: 4px; }
   .sc-actions { display: flex; gap: 6px; }
   .sc-actions .btn { flex: 1; justify-content: center; font-size: 11px; padding: 7px 8px; }
 
-  /* Live Unusual Flow Ticker */
-  .flow-list { display: flex; flex-direction: column; gap: 7px; }
-  .flow-row {
-    display: grid; grid-template-columns: 75px 80px 95px 85px 95px 1fr; gap: 8px;
-    align-items: center; background: var(--bg); border: 1px solid var(--border);
-    border-radius: 9px; padding: 8px 12px; font-size: 12px;
-  }
-  .flow-row.ask-buy { border-right: 3px solid var(--green); }
-  .flow-row.bid-sell { border-right: 3px solid var(--red); }
-  .flow-badge {
-    display: inline-block; padding: 2px 7px; border-radius: 5px; font-size: 10px; font-weight: 800; text-align: center;
-  }
-  .flow-sweep { background: var(--gold-bg); color: var(--gold); border: 1px solid rgba(245,158,11,0.4); }
-  .flow-block { background: var(--blue-bg); color: var(--cyan); border: 1px solid rgba(56,189,248,0.4); }
-
-  /* Share Card Preview */
-  .share-preview {
-    background: linear-gradient(135deg, #0b0f19 0%, #162238 100%);
-    border: 2px solid var(--gold); border-radius: 14px; padding: 18px;
-    text-align: center; margin-bottom: 12px;
-  }
-  .share-preview img { width: 52px; height: 52px; border-radius: 50%; border: 2px solid var(--cyan); margin-bottom: 6px; }
+  .share-preview { background: linear-gradient(135deg, #0b0f19 0%, #162238 100%); border: 2px solid var(--gold); border-radius: 14px; padding: 18px; text-align: center; margin-bottom: 12px; }
   .share-preview h4 { margin: 0 0 4px; color: var(--gold); font-size: 17px; }
-  .share-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 12px; text-align: center; }
-  .share-cell { background: rgba(11,15,25,0.7); border: 1px solid var(--border); border-radius: 8px; padding: 8px; }
-  .share-cell span { display: block; font-size: 10.5px; color: var(--muted); }
-  .share-cell strong { font-size: 14px; }
+
+  .app-footer { margin-top: 24px; padding: 18px 16px; background: var(--card); border: 1px solid var(--border); border-radius: 14px; text-align: center; font-size: 13px; color: var(--muted); }
+  .footer-brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; color: var(--text); font-size: 14px; margin-bottom: 6px; }
+  .footer-brand img { width: 30px; height: 30px; border-radius: 8px; object-fit: contain; border: 1px solid rgba(56,189,248,0.45); padding: 2px; }
+  .footer-sub { font-size: 11px; color: var(--muted); line-height: 1.6; }
+
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: none; justify-content: center; align-items: center; padding: 16px; z-index: 999; }
+  .modal-backdrop.open { display: flex; }
+  .modal { background: var(--card); border: 1px solid var(--border); border-radius: 14px; width: 100%; max-width: 600px; max-height: 90vh; overflow-y: auto; padding: 18px; }
+  .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+  .modal-head h3 { margin: 0; font-size: 16px; }
+  .scen-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 12px 0; }
+  .scen-box { background: var(--bg); border: 1px solid var(--border); padding: 10px; border-radius: 9px; text-align: center; }
+
+  .hamburger-btn { width: 42px; height: 42px; border-radius: 10px; border: 1px solid rgba(245, 158, 11, 0.45); background: var(--card2); color: var(--gold); cursor: pointer; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; flex-shrink: 0; }
+  .hamburger-btn span { display: block; width: 20px; height: 2px; background: var(--gold); }
+  .admin-hidden { display: none !important; }
+  .pin-error { display: none; margin-top: 10px; padding: 9px 12px; border-radius: 8px; background: var(--red-bg); color: #fca5a5; font-size: 12.5px; text-align: center; }
+  .pin-error.show { display: block; }
+  .drawer-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.68); z-index: 1100; opacity: 0; pointer-events: none; transition: opacity 0.25s ease; }
+  .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+  .side-drawer { position: fixed; top: 0; left: 0; height: 100%; width: 340px; max-width: 90vw; background: #131a2a; border-right: 1px solid rgba(245, 158, 11, 0.35); z-index: 1101; display: flex; flex-direction: column; transform: translateX(-105%); transition: transform 0.28s ease; }
+  .side-drawer.open { transform: translateX(0); }
+  .drawer-header { display: flex; justify-content: space-between; align-items: center; padding: 16px 18px; border-bottom: 1px solid var(--border); }
+  .drawer-body { flex: 1; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+  .drawer-card { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 13px; }
+  .toggle-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; font-size: 12.5px; }
+  .drawer-footer { padding: 14px 16px; border-top: 1px solid var(--border); }
+  .btn-lock { width: 100%; justify-content: center; background: var(--red-bg); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.45); }
+
+  #appSplash { position: fixed; inset: 0; z-index: 99999; background: #0b0f19; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
+  #appSplash.hide { opacity: 0; visibility: hidden; pointer-events: none; }
+  #appSplash img { width: 150px; height: 150px; object-fit: contain; border-radius: 24px; }
 
   @media (max-width: 960px) {
     .sniper-cards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .calc-layout { grid-template-columns: 1fr; }
   }
-  @media (max-width: 640px) {
-    .sniper-cards-grid { grid-template-columns: 1fr; }
-    .flow-row { grid-template-columns: 1fr 1fr 1fr; font-size: 11px; }
-    .preset-btn { min-width: calc(50% - 4px); }
-    .tip:hover::after { right: auto; left: -20px; width: 180px; }
-  }
-
-
-  /* Hamburger Menu Button (Top Left) */
-  .hamburger-btn {
-    width: 42px; height: 42px; border-radius: 10px;
-    border: 1px solid rgba(245, 158, 11, 0.45);
-    background: linear-gradient(135deg, rgba(245, 158, 11, 0.14), rgba(19, 26, 42, 0.9));
-    color: var(--gold); cursor: pointer;
-    display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
-    flex-shrink: 0; transition: 0.18s;
-    box-shadow: 0 2px 10px rgba(0,0,0,0.25);
-  }
-  .hamburger-btn:hover {
-    border-color: var(--gold); background: rgba(245, 158, 11, 0.24);
-    box-shadow: 0 0 14px rgba(245, 158, 11, 0.28);
-  }
-  .hamburger-btn span {
-    display: block; width: 20px; height: 2px; border-radius: 2px;
-    background: var(--gold); transition: 0.2s;
-  }
-
-  /* Locked Section Helper */
-  .admin-hidden { display: none !important; }
-
-  /* Password Modal Error */
-  .pin-error {
-    display: none; margin-top: 10px; padding: 9px 12px; border-radius: 8px;
-    background: var(--red-bg); border: 1px solid rgba(239, 68, 68, 0.45);
-    color: #fca5a5; font-size: 12.5px; font-weight: 600; text-align: center;
-  }
-  .pin-error.show { display: block; }
-
-  /* Side Drawer (Opens from Left) */
-  .drawer-backdrop {
-    position: fixed; inset: 0; background: rgba(0, 0, 0, 0.68);
-    backdrop-filter: blur(3px); z-index: 1100;
-    opacity: 0; pointer-events: none; transition: opacity 0.25s ease;
-  }
-  .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
-
-  .side-drawer {
-    position: fixed; top: 0; left: 0; height: 100%; width: 340px; max-width: 90vw;
-    background: linear-gradient(180deg, #0f172a 0%, #131a2a 100%);
-    border-right: 1px solid rgba(245, 158, 11, 0.35);
-    box-shadow: 12px 0 36px rgba(0, 0, 0, 0.6);
-    z-index: 1101; display: flex; flex-direction: column;
-    transform: translateX(-105%); transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  .side-drawer.open { transform: translateX(0); }
-
-  .drawer-header {
-    display: flex; justify-content: space-between; align-items: center;
-    padding: 16px 18px; border-bottom: 1px solid var(--border);
-    background: rgba(11, 15, 25, 0.55);
-  }
-  .drawer-title { display: flex; align-items: center; gap: 8px; }
-  .drawer-title h3 { margin: 0; font-size: 15px; font-weight: 800; color: var(--gold); }
-  .vip-badge {
-    background: var(--gold-bg); color: var(--gold); border: 1px solid rgba(245, 158, 11, 0.45);
-    font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 99px;
-  }
-
-  .drawer-body {
-    flex: 1; overflow-y: auto; padding: 14px 16px;
-    display: flex; flex-direction: column; gap: 12px;
-  }
-  .drawer-card {
-    background: var(--card); border: 1px solid var(--border);
-    border-radius: 12px; padding: 13px;
-  }
-  .drawer-card-title {
-    font-size: 12.5px; font-weight: 800; color: var(--cyan);
-    margin: 0 0 10px; display: flex; align-items: center; gap: 6px;
-  }
-  .toggle-row {
-    display: flex; justify-content: space-between; align-items: center; gap: 10px;
-    padding: 8px 0; border-bottom: 1px dashed rgba(38, 50, 77, 0.7);
-    font-size: 12.5px; font-weight: 600;
-  }
-  .toggle-row:last-child { border-bottom: none; padding-bottom: 0; }
-  .switch {
-    position: relative; display: inline-block; width: 42px; height: 22px; flex-shrink: 0;
-  }
-  .switch input { opacity: 0; width: 0; height: 0; }
-  .slider {
-    position: absolute; cursor: pointer; inset: 0; background: #26324d;
-    border-radius: 99px; transition: 0.2s;
-  }
-  .slider:before {
-    position: absolute; content: ""; height: 16px; width: 16px; left: 3px; bottom: 3px;
-    background: #cbd5e1; border-radius: 50%; transition: 0.2s;
-  }
-  .switch input:checked + .slider { background: var(--green); }
-  .switch input:checked + .slider:before { transform: translateX(20px); background: #041d14; }
-
-  .module-item {
-    display: flex; justify-content: space-between; align-items: center;
-    background: var(--bg); border: 1px solid var(--border);
-    border-radius: 8px; padding: 8px 10px; margin-bottom: 7px; font-size: 12px;
-  }
-  .module-item:last-child { margin-bottom: 0; }
-  .soon-tag {
-    background: rgba(56, 189, 248, 0.12); color: var(--cyan);
-    border: 1px solid rgba(56, 189, 248, 0.3);
-    font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 6px;
-  }
-
-  .drawer-footer {
-    padding: 14px 16px; border-top: 1px solid var(--border);
-    background: rgba(11, 15, 25, 0.6);
-  }
-  .btn-lock {
-    width: 100%; justify-content: center;
-    background: var(--red-bg); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.45);
-  }
-  .btn-lock:hover { background: rgba(239, 68, 68, 0.25); border-color: var(--red); }
-
-  @media (max-width: 600px) {
-    .hamburger-btn { width: 36px; height: 36px; gap: 4px; }
-    .hamburger-btn span { width: 17px; }
-  }
-
-
-  /* شاشة الترحيب (Splash Screen) للتطبيق المثبّت فقط */
-  #appSplash {
-    position: fixed;
-    inset: 0;
-    z-index: 99999;
-    background: #0b0f19;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 14px;
-    transition: opacity 0.5s ease, visibility 0.5s ease;
-  }
-  #appSplash.hide {
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-  }
-  #appSplash img {
-    width: 150px;
-    height: 150px;
-    object-fit: contain;
-    border-radius: 24px;
-    filter: drop-shadow(0 0 22px rgba(56, 189, 248, 0.35));
-    animation: splashPulse 1.6s ease-in-out infinite;
-  }
-  #appSplash .splash-title {
-    font-size: 18px;
-    font-weight: 800;
-    letter-spacing: 0.5px;
-    background: linear-gradient(90deg, #ffffff 0%, #38bdf8 65%, #f59e0b 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-  }
-  @keyframes splashPulse {
-    0%, 100% { transform: scale(1); }
-    50% { transform: scale(1.05); }
-  }
-
   @media (max-width: 600px) {
     html, body { max-width: 100vw; overflow-x: hidden; }
-    .container { max-width: 100vw; overflow-x: hidden; }
-    .table-wrap { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-    table th:nth-child(5), table td:nth-child(5) { position: sticky; right: 0; background: var(--card); z-index: 2; }
-    .pnl-sim input[type="range"] { direction: ltr; }
+    .container { padding: 10px; max-width: 100vw; overflow-x: hidden; }
+    .sniper-cards-grid { grid-template-columns: 1fr; }
+    .table-wrap { max-width: 100%; overflow-x: auto; }
   }
 </style>
 </head>
 <body>
-<div id="appSplash" style="display:none;">
-  <img src="./logo.png" alt="MA8ER PLUS+">
-  <div class="splash-title">MA8ER PLUS+ | Options Radar</div>
-</div>
+<div id="appSplash" style="display:none;"><img src="./logo.png" alt="MA8ER PLUS+"></div>
 
 <div class="container">
-  <!-- Top Bar -->
   <div class="topbar">
     <div class="brand">
       <img src="./logo.png" alt="MA8ER PLUS+ Logo" class="brand-logo">
@@ -663,13 +308,12 @@
       <button class="btn" onclick="openModal('favModal')">⭐ المفضلة (<span id="favCount">0</span>)</button>
       <button class="btn admin-hidden" id="serverSettingsBtn" onclick="openModal('settingsModal')">🔗 إعدادات الخادم</button>
       <button class="btn btn-green" onclick="fetchOptionsData()">🔄 تحديث البيانات</button>
-      <button class="hamburger-btn" id="hamburgerBtn" onclick="onHamburgerClick()" title="القائمة الإدارية (VIP)" aria-label="فتح القائمة الجانبية">
+      <button class="hamburger-btn" id="hamburgerBtn" onclick="onHamburgerClick()" aria-label="فتح القائمة الجانبية">
         <span></span><span></span><span></span>
       </button>
     </div>
   </div>
 
-  <!-- Market Sentiment Bar -->
   <div class="sentiment-bar">
     <div class="sentiment-items">
       <div class="sent-item"><span class="sent-label">SPX:</span><span class="sent-val-up" id="sentSpx">--</span></div>
@@ -681,16 +325,28 @@
     <div class="event-badge" id="sentEvent">⏱ آخر تحديث: --:--:--</div>
   </div>
 
-  <!-- Alert Banner -->
+  <div class="panel" id="engineMetaPanel" style="padding:12px 14px;">
+    <div class="panel-header" style="margin-bottom:6px;">
+      <h2 style="font-size:13.5px;">🛡️ شفافية المحرك وجودة البيانات (Engine v3.0)</h2>
+      <span id="engineSourceBadge" style="font-size:11.5px; color:var(--cyan);">المصدر: —</span>
+    </div>
+    <div id="engineValidationSummary" style="font-size:12px; color:var(--muted); margin-bottom:6px;">بانتظار تقرير التحقق من السلسلة...</div>
+    <div id="engineGexSummary" style="font-size:12px; color:var(--text); margin-bottom:6px;">GEX (تقدير OI): —</div>
+    <div id="engineWarningsBox" style="font-size:11.5px; color:var(--gold); line-height:1.6;"></div>
+    <details style="font-size:12px; margin-top:6px;">
+      <summary style="cursor:pointer; color:var(--cyan);">🐋 نشاط غير اعتيادي (Unusual Activity — بدون استنتاج اتجاه)</summary>
+      <div id="engineUnusualBox" style="margin-top:6px; color:var(--muted);">لا توجد بيانات بعد.</div>
+    </details>
+  </div>
+
   <div id="liveClock" style="text-align:center; font-size:13px; margin:8px 0;">---</div>
   <div id="planBox" style="padding:12px; margin:8px 0; border:2px solid #334155; border-radius:8px;">خطة الدخول: ---</div>
   <div id="trendBox" style="padding:10px; margin:8px 0; border:1px solid #334155; border-radius:8px; text-align:center;">حالة السهم: ---</div>
   <div id="staleNote" style="display:none; padding:10px; margin:8px 0; border:1px solid #f59e0b; border-radius:8px; color:#f59e0b;">⚠️ السوق مغلق أو السعر غير محدّث: الأرقام والسكور للمرجعية فقط.</div>
   <div id="simAlert" class="alert-banner" style="display:none;">
-    <span>⚠️ <strong>تنبيه:</strong> تعذر جلب البيانات من الخادم. لا تُعرض أي بيانات تجريبية. </span>
+    <span>⚠️ <strong>تنبيه:</strong> تعذر جلب البيانات من الخادم. لا تُعرض أي بيانات تجريبية.</span>
   </div>
 
-  <!-- Ticker Bar -->
   <div class="ticker-bar">
     <div class="ticker-search-row">
       <input type="text" id="tickerInput" class="ticker-input" value="NVDA" placeholder="رمز السهم">
@@ -715,7 +371,6 @@
     </div>
   </div>
 
-  <!-- KPIs (2x2 Grid) -->
   <div class="kpi-grid">
     <div class="kpi">
       <div class="kpi-label">سعر السهم الحالي (<span id="lblTicker">NVDA</span>)</div>
@@ -739,253 +394,144 @@
     </div>
   </div>
 
-  <!-- Filters & Position Sizing (Expanded - Protected by Admin/VIP Lock) -->
   <div class="panel" id="sniperSectionPanel">
     <div class="panel-header">
       <h2>🎯 فلاتر الاقتناص وحاسبة إدارة رأس المال</h2>
-      <div style="display:flex; gap:6px; flex-wrap:wrap;"><button class="btn" onclick="resetFilters()">↺ إعادة الفلاتر فقط</button><button class="btn btn-gold" onclick="resetAllState()">⟲ إعادة تعيين شاملة (الوضع/المزلق/الوقف)</button></div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button class="btn" onclick="resetFilters()">↺ إعادة الفلاتر فقط</button>
+        <button class="btn btn-gold" onclick="resetAllState()">⟲ إعادة تعيين شاملة</button>
+      </div>
     </div>
 
-    <!-- Smart Presets -->
     <div class="presets-row">
-      <button class="preset-btn" id="preset_scalp" onclick="applyPreset('scalp')">
-        <span>⚡ سكالبينج سريع</span>
-        <small>0-2 أيام • Delta 0.45 • IV ≤ 90% (تجنب تضخم IV المفرط)</small>
-      </button>
-      <button class="preset-btn" id="preset_swing" onclick="applyPreset('swing')">
-        <span>📈 سوينج دلتا عالية</span>
-        <small>14-30 يوم • Delta 0.60 • IV ≤ 55%</small>
-      </button>
-      <button class="preset-btn" id="preset_whale" onclick="applyPreset('whale')">
-        <span>📊 حجم يفوق OI</span>
-        <small>Vol > OI • نشاط يفوق العقود المفتوحة</small>
-      </button>
-      <button class="preset-btn" id="preset_gamma" onclick="applyPreset('gamma')">
-        <span>🧲 قرب جدران OI</span>
-        <small>قريب من Call/Put Wall بنسبة 1%</small>
-      </button>
+      <button class="preset-btn" id="preset_scalp" onclick="applyPreset('scalp')"><span>⚡ سكالبينج سريع</span><small>0-2 أيام • Delta 0.45 • IV ≤ 90%</small></button>
+      <button class="preset-btn" id="preset_swing" onclick="applyPreset('swing')"><span>📈 سوينج دلتا عالية</span><small>14-30 يوم • Delta 0.60 • IV ≤ 55%</small></button>
+      <button class="preset-btn" id="preset_whale" onclick="applyPreset('whale')"><span>📊 حجم يفوق OI</span><small>Vol &gt; OI</small></button>
+      <button class="preset-btn" id="preset_gamma" onclick="applyPreset('gamma')"><span>🧲 قرب جدران OI</span><small>ضمن 1%</small></button>
     </div>
 
-    <!-- Basic Sniper Filters -->
     <div class="filters-grid">
+      <div class="field"><label>تاريخ الانتهاء</label><select id="expFilter" onchange="onExpiryChange()"></select></div>
       <div class="field">
-        <label>تاريخ الانتهاء (Expiration)</label>
-        <select id="expFilter" onchange="onExpiryChange()"></select>
-      </div>
-      <div class="field">
-        <label>نوع العقد (Type)</label>
+        <label>نوع العقد</label>
         <select id="typeFilter" onchange="renderAll()">
-          <option value="ALL">الكل (Calls & Puts)</option>
-          <option value="CALL">عقود الشراء (Calls فقط)</option>
-          <option value="PUT">عقود البيع (Puts فقط)</option>
+          <option value="ALL">الكل</option><option value="CALL">CALL</option><option value="PUT">PUT</option>
         </select>
       </div>
       <div class="field">
-        <label>الحد الأدنى للتقييم (Score) <span class="tip" data-tip="تقييم ذكي من 100 يجمع السيولة والفارق السعري والدلتا والزمن.">؟</span></label>
+        <label>الحد الأدنى للتقييم <span class="tip" data-tip="تقييم جودة تنفيذ وجاذبية عقد وليس احتمال ربح.">؟</span></label>
         <select id="scoreFilter" onchange="renderAll()">
-          <option value="75">عقود قوية (75+)</option>
-          <option value="60" selected>عقود جيدة فأعلى (60+)</option>
-          <option value="0">جميع العقود (0+)</option>
+          <option value="75">75+</option><option value="60" selected>60+</option><option value="0">0+</option>
         </select>
       </div>
-      <div class="field">
-        <label>أقصى سعر للعقد ($)</label>
-        <input type="number" id="maxPriceFilter" oninput="renderAll()" value="25" min="0.5" step="0.5" onchange="renderAll()">
-      </div>
+      <div class="field"><label>أقصى سعر للعقد ($)</label><input type="number" id="maxPriceFilter" value="25" min="0.5" step="0.5" oninput="renderAll()"></div>
     </div>
 
-    <!-- Advanced Toggle Bar -->
     <div class="adv-toggle-bar">
       <button class="btn" id="advToggleBtn" onclick="toggleAdvancedFilters()">⚙️ إظهار فلاتر السيولة واليونانيات المتقدمة</button>
-      <div class="gamma-flip-pill">🔄 منتصف الجدارين (ليس Gamma Flip): <strong id="gammaFlipVal">$0.00</strong> <span class="tip" data-tip="متوسط حسابي بسيط بين Call Wall وPut Wall للعرض فقط؛ ليس Gamma Flip ولا يمثل نقطة انقلاب صناع السوق.">؟</span></div>
+      <div class="gamma-flip-pill">🔄 منتصف الجدارين (ليس Gamma Flip): <strong id="gammaFlipVal">$0.00</strong> <span class="tip" data-tip="متوسط حسابي بسيط بين Call Wall وPut Wall للعرض فقط؛ ليس Gamma Flip.">؟</span></div>
     </div>
 
-    <!-- Collapsible Advanced Filters -->
-    <div class="adv-box" id="advFiltersBox"><div id="deltaWarnBox" style="display:none; margin-bottom:10px; padding:8px 10px; border-radius:8px; background:var(--red-bg); border:1px solid rgba(239,68,68,0.45); color:#fca5a5; font-size:12px;">⚠️ مدى Delta متناقض: الحد الأدنى أكبر من الحد الأقصى.</div>
+    <div class="adv-box" id="advFiltersBox">
+      <div id="deltaWarnBox" style="display:none; margin-bottom:10px; padding:8px 10px; border-radius:8px; background:var(--red-bg); color:#fca5a5; font-size:12px;">⚠️ مدى Delta متناقض.</div>
       <div class="filters-grid">
-        <div class="field">
-          <label>أقصى فارق سعري (Spread %) <span class="tip" data-tip="الفرق بين سعر العرض والطلب. كلما قلّ عن 5% كان التنفيذ أفضل.">؟</span></label>
-          <input type="number" id="maxSpreadFilter" oninput="renderAll()" value="10" min="1" max="100" step="1" onchange="renderAll()">
-        </div>
-        <div class="field">
-          <label>الحد الأدنى للحجم (Min Volume) <span class="tip" data-tip="عدد العقود المتداولة اليوم. يدل على نشاط لحظي.">؟</span></label>
-          <input type="number" id="minVolFilter" oninput="renderAll()" value="100" min="0" step="100" onchange="renderAll()">
-        </div>
-        <div class="field">
-          <label>العقود المفتوحة (Min OI) <span class="tip" data-tip="إجمالي العقود القائمة غير المغلقة. يدل على عمق السيولة.">؟</span></label>
-          <input type="number" id="minOiFilter" oninput="renderAll()" value="250" min="0" step="500" onchange="renderAll()">
-        </div>
-        <div class="field">
-          <label>أقل دلتا (Min |Delta|) <span class="tip" data-tip="حساسية سعر العقد لكل تحرك 1$ في السهم.">؟</span></label>
-          <input type="number" id="minDeltaFilter" oninput="renderAll()" value="0" min="0" max="1" step="0.05" onchange="renderAll()">
-        </div>
-        <div class="field">
-          <label>أقصى دلتا (Max |Delta|)</label>
-          <input type="number" id="maxDeltaFilter" value="1" min="0" max="1" step="0.05" oninput="renderAll()" onchange="renderAll()">
-        </div>
-        <div class="field">
-          <label>أقصى تقلب ضمني (Max IV %) <span class="tip" data-tip="توقعات السوق لمدى تذبذب السهم. الارتفاع المفرط يزيد خطر التآكل.">؟</span></label>
-          <input type="number" id="maxIvFilter" oninput="renderAll()" value="90" min="5" max="300" step="5" onchange="renderAll()">
-        </div>
-        <div class="field">
-          <label>الموقع السعري (Moneyness) <span class="tip" data-tip="ITM داخل الربح، ATM عند سعر السهم، OTM خارج الربح.">؟</span></label>
-          <select id="moneynessFilter" onchange="renderAll()">
-            <option value="ALL">الكل (ITM / ATM / OTM)</option>
-            <option value="ITM">ITM (داخل الربح)</option>
-            <option value="ATM">ATM (عند السعر الحالي)</option>
-            <option value="OTM">OTM (خارج الربح)</option>
-          </select>
-        </div>
-        <div class="field">
-          <label>القرب من جدران OI (%) <span class="tip" data-tip="يعرض فقط العقود القريبة من جدار المقاومة Call Wall أو الدعم Put Wall.">؟</span></label>
-          <input type="number" id="wallProxFilter" oninput="renderAll()" value="100" min="0.5" max="100" step="0.5" onchange="renderAll()">
-        </div>
-        <div class="field" style="display:flex; align-items:flex-end;">
-          <label class="toggle-check">
-            <input type="checkbox" id="volGtOiFilter" onchange="renderAll()">
-            <span>تفعيل Vol &gt; OI فقط</span>
-          </label>
-        </div>
+        <div class="field"><label>أقصى سبريد %</label><input type="number" id="maxSpreadFilter" value="10" min="1" max="100" oninput="renderAll()"></div>
+        <div class="field"><label>الحد الأدنى للحجم</label><input type="number" id="minVolFilter" value="100" min="0" step="100" oninput="renderAll()"></div>
+        <div class="field"><label>الحد الأدنى لـ OI</label><input type="number" id="minOiFilter" value="250" min="0" step="500" oninput="renderAll()"></div>
+        <div class="field"><label>أقل |Delta|</label><input type="number" id="minDeltaFilter" value="0" min="0" max="1" step="0.05" oninput="renderAll()"></div>
+        <div class="field"><label>أقصى |Delta|</label><input type="number" id="maxDeltaFilter" value="1" min="0" max="1" step="0.05" oninput="renderAll()"></div>
+        <div class="field"><label>أقصى IV %</label><input type="number" id="maxIvFilter" value="90" min="5" max="300" step="5" oninput="renderAll()"></div>
+        <div class="field"><label>الموقع</label><select id="moneynessFilter" onchange="renderAll()"><option value="ALL">الكل</option><option value="ITM">ITM</option><option value="ATM">ATM</option><option value="OTM">OTM</option></select></div>
+        <div class="field"><label>القرب من الجدران %</label><input type="number" id="wallProxFilter" value="100" min="0.5" max="100" step="0.5" oninput="renderAll()"></div>
+        <div class="field" style="display:flex; align-items:flex-end;"><label class="toggle-check"><input type="checkbox" id="volGtOiFilter" onchange="renderAll()"><span>Vol &gt; OI فقط</span></label></div>
       </div>
     </div>
 
-    <!-- Smart Risk & Position Calculator -->
     <div class="calc-box">
-      <div class="calc-title">🧮 حاسبة إدارة رأس المال التفاعلية <span id="calcRefBadge" style="font-size:11px; color:var(--muted); font-weight:600; margin-right:6px;">(محسوبة لأول عقد في الجدول)</span></div>
+      <div class="calc-title">🧮 حاسبة إدارة رأس المال <span id="calcRefBadge" style="font-size:11px; color:var(--muted);"></span></div>
       <div class="calc-layout">
-        <div>
-          <div class="filters-grid" style="grid-template-columns: 1fr 1fr;">
-            <div style="grid-column:1/-1; font-size:12px;">
-              <select id="sizeMode" onchange="renderAll()"><option value="budget">حسب ميزانية الصفقة</option><option value="risk">حسب المخاطرة (المبلغ = رأس المال)</option></select>
-              مخاطرة %: <input type="number" id="riskPctInput" value="1" min="0.1" max="100" step="0.5" style="width:70px" oninput="renderAll()">
-              <div>الدخول والتعادل والوقف والحجم على Mid. التنفيذ الفعلي قد يختلف، راجع Bid/Ask.</div>
-            </div>
-            <div class="field">
-              <label>ميزانية الصفقة ($)</label>
-              <input type="number" id="budgetInput" value="" placeholder="اكتب مبلغك ($)" min="0" step="50" oninput="renderAll()">
-            </div>
-            <div class="field">
-              <label>وقف الخسارة (Stop Loss %)</label>
-              <input type="number" id="slPctInput" value="30" min="5" max="90" step="5" oninput="renderAll()">
-            </div>
+        <div class="filters-grid" style="grid-template-columns: 1fr 1fr;">
+          <div style="grid-column:1/-1; font-size:12px;">
+            <select id="sizeMode" onchange="renderAll()"><option value="budget">حسب ميزانية الصفقة</option><option value="risk">حسب المخاطرة</option></select>
+            مخاطرة %: <input type="number" id="riskPctInput" value="1" min="0.1" max="100" step="0.5" style="width:70px" oninput="renderAll()">
           </div>
+          <div class="field"><label>ميزانية الصفقة ($)</label><input type="number" id="budgetInput" placeholder="اكتب مبلغك ($)" min="0" step="50" oninput="renderAll()"></div>
+          <div class="field"><label>وقف الخسارة (Stop Loss %)</label><input type="number" id="slPctInput" value="30" min="1" max="99" step="5" oninput="renderAll()"></div>
         </div>
         <div class="calc-results">
-          <div class="calc-res-card">
-            <span>عدد العقود المسموح</span>
-            <strong style="color:var(--cyan);" id="calcContracts">0 عقد</strong>
-          </div>
-          <div class="calc-res-card">
-            <span>التكلفة الإجمالية ($)</span>
-            <strong style="color:var(--text);" id="calcTotalCost">$0.00</strong>
-          </div>
-          <div class="calc-res-card">
-            <span>سعر الخروج لوقف الخسارة</span>
-            <strong style="color:var(--gold);" id="calcSlPrice">$0.00</strong>
-          </div>
-          <div class="calc-res-card">
-            <span>أقصى خسارة نظرية (كامل التكلفة)</span>
-            <strong style="color:var(--red);" id="calcMaxLoss">—</strong><div style="margin-top:6px; font-size:11px;">خسارة الوقف المتوقعة: <strong id="calcSlLoss">—</strong></div>
-          </div>
+          <div class="calc-res-card"><span>عدد العقود</span><strong style="color:var(--cyan);" id="calcContracts">0 عقد</strong></div>
+          <div class="calc-res-card"><span>التكلفة الإجمالية</span><strong id="calcTotalCost">$0.00</strong></div>
+          <div class="calc-res-card"><span>سعر الوقف</span><strong style="color:var(--gold);" id="calcSlPrice">$0.00</strong></div>
+          <div class="calc-res-card"><span>أقصى خسارة</span><strong style="color:var(--red);" id="calcMaxLoss">—</strong><div style="font-size:11px;">خسارة الوقف: <strong id="calcSlLoss">—</strong></div></div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Sniper Results (3 Smart Cards + P&L Simulator) -->
   <div class="panel">
     <div class="panel-header">
-      <h2>🎯 نتائج الاقتناص وبطاقات العقود الذكية (Sniper Results &amp; P&amp;L Simulator)</h2>
-      <span id="activeStrategyBadge" style="font-size:12px; color:var(--cyan);">الوضع: متوازن • الجدول يعكس شروط الاستراتيجية</span>
+      <h2>🎯 نتائج الاقتناص وبطاقات العقود الذكية</h2>
+      <span id="activeStrategyBadge" style="font-size:12px; color:var(--cyan);">الوضع: متوازن</span>
     </div>
     <div id="scanStatusBar" style="display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:center; font-size:12px; color:var(--cyan); background:var(--bg); border:1px solid var(--border); padding:8px 12px; border-radius:9px; margin-bottom:8px;">
       <span id="scanProgressText">المسح التلقائي: جاهز</span>
-      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+      <div style="display:flex; gap:8px; align-items:center;">
         <select id="scanModeSelect" onchange="onScanModeChange(this.value)" style="background:var(--card2); color:var(--text); border:1px solid var(--border); border-radius:7px; padding:4px 8px; font-size:12px;">
-          <option value="balanced">متوازن</option>
-          <option value="scalp">سكالبينج (0-2 أيام)</option>
-          <option value="swing">سوينج (14-30 يوم)</option>
+          <option value="balanced">متوازن</option><option value="scalp">سكالبينج (0-2 أيام)</option><option value="swing">سوينج (14-30 يوم)</option>
         </select>
         <button class="btn" style="padding:5px 10px; font-size:11.5px;" onclick="openAllRankedModal()">📋 كل النتائج مرتبة</button>
       </div>
     </div>
-    <details style="font-size:12px; margin-bottom:8px;"><summary>ℹ️ كيف يُحسب Score؟</summary>
-      <p>تقييم لجودة العقد وفرز، <strong>وليس احتمال ربح</strong>، ولا يقيس الاتجاه. الأوزان اجتهادية لم تُختبر تاريخياً. k تعني حصر القيمة بين 0 و1.</p>
-      <p><strong>جودة التنفيذ (35):</strong> السبريد 20×k(1−سبريد/12%) ، OI ‏9×k(OI/5000) ، الحجم 6×k(الحجم/1000). حجم Bid/Ask غير متوفر من المصدر.</p>
-      <p><strong>جاذبية الرهان (65):</strong> الثيتا 15×k(1−(Θ/Mid)/8%) ، التعادل 20×k(1−المطلوبة/المتوقعة) وتُحسب هنا على Mid (متوافق مع التطبيق) ، الدلتا 15×k(1−|‏|Δ|−0.5|/0.35) ، IV ‏15×k(1−max(0, IV/IV‑ATM−1)/0.3).</p>
-      <p><strong>صفر عند:</strong> انتهاء العقد، غياب Bid/Ask، سعر دون القيمة الذاتية، IV خارج 5%–300%، سبريد فوق 12%، دلتا دون 0.15، OI دون 100.</p>
-      <p>IV Rank: — (المصدر لا يوفر تاريخ IV).</p></details>
-    <div id="pickNote" style="font-size:12px; color:var(--gold); margin-bottom:8px;"></div>
     <div id="sniperCardsBox" class="sniper-cards-grid"></div>
   </div>
 
-  <!-- Gamma Walls -->
   <div class="panel">
-    <div class="panel-header">
-      <h2>🧱 خريطة تمركز السيولة وجدران OI (Open Interest Walls)</h2>
-      <span style="font-size:12px; color:var(--muted);">الأخضر: مقاومة Calls | الأحمر: دعم Puts</span>
-    </div>
+    <div class="panel-header"><h2>🧱 خريطة تمركز السيولة وجدران OI</h2></div>
     <div id="gammaWallsBox"></div>
   </div>
 
-  <!-- Spotlight Top Pick -->
   <div class="spotlight" id="spotlightCard">
     <div>
-      <div class="spot-title">
-        <span>🏆 <span id="spotTitle">عقد للمراقبة</span>: <span id="spotName">---</span></span>
-        <span class="exp-tag" id="spotExpBadge">📅 ينتهي في: ---</span>
-      </div>
-      <div class="spot-desc" id="spotDesc">جاري تحليل السلسلة لاختيار أعلى عقد تقييماً...</div>
+      <div class="spot-title"><span>🏆 <span id="spotTitle">عقد للمراقبة</span>: <span id="spotName">---</span></span><span class="exp-tag" id="spotExpBadge">📅 ---</span></div>
+      <div class="spot-desc" id="spotDesc">جاري التحليل...</div>
     </div>
     <div class="spot-metrics">
-      <div class="spot-box"><span>سعر الدخول (Mid)</span><strong id="spotMid">$0.00</strong></div>
-      <div class="spot-box"><span>نقطة التعادل</span><strong id="spotBe">$0.00</strong></div>
+      <div class="spot-box"><span>Mid</span><strong id="spotMid">$0.00</strong></div>
+      <div class="spot-box"><span>التعادل</span><strong id="spotBe">$0.00</strong></div>
       <div class="spot-box"><span>التقييم</span><strong id="spotScore" style="color:var(--gold);">0/100</strong></div>
-      <button class="btn btn-green" id="spotAnalyzeBtn">📊 تحليل وخطة الصفقة</button>
+      <button class="btn btn-green" id="spotAnalyzeBtn">📊 تحليل</button>
     </div>
   </div>
 
-  <!-- Stock Info, Earnings & News Panel (info=1) -->
   <div class="panel" id="stockInfoPanel">
-    <div class="panel-header">
-      <h2>📰 الأرباح والتوزيعات وأخبار <span id="infoTickerLbl">NVDA</span></h2>
-      <span id="infoMetaBadge" style="font-size:11.5px; color:var(--muted);">كاش معزول • جارٍ الجلب...</span>
-    </div>
-    <div id="stockInfoBody" style="font-size:12.5px; color:var(--muted); line-height:1.7;">بانتظار جلب بيانات السهم...</div>
+    <div class="panel-header"><h2>📰 الأرباح والتوزيعات وأخبار <span id="infoTickerLbl">NVDA</span></h2><span id="infoMetaBadge" style="font-size:11.5px; color:var(--muted);">—</span></div>
+    <div id="stockInfoBody" style="font-size:12.5px; color:var(--muted);">بانتظار البيانات...</div>
   </div>
 
-  <!-- TradingView Chart -->
   <div class="panel">
-    <div class="panel-header">
-      <h2>📈 شارت <span id="chartTickerLbl">NVDA</span> الفني الحي (فلتر توقيت الدخول — TradingView)</h2>
-      <button class="btn" onclick="toggleChart()">إظهار / إخفاء الشارت</button>
-    </div>
-    <div id="tvNotice" style="font-size:11.5px; color:var(--muted); margin-bottom:8px;">ملاحظة: شارت TradingView قد يعتمد على مزود/تأخير مختلف عن سعر الموقع؛ تحقق من التطابق قبل التنفيذ.</div>
+    <div class="panel-header"><h2>📈 شارت <span id="chartTickerLbl">NVDA</span> الفني الحي</h2><button class="btn" onclick="toggleChart()">إظهار / إخفاء</button></div>
+    <div id="tvNotice" style="font-size:11.5px; color:var(--muted); margin-bottom:8px;">تحقق من تطابق السعر وتأخير المزود قبل التنفيذ.</div>
     <div id="tvContainer" style="height:360px; border-radius:10px; overflow:hidden;"></div>
   </div>
 
-  <!-- Options Table -->
   <div class="panel">
-    <div class="panel-header">
-      <h2>📋 جدول العقود المفلترة (اضغط على رأس أي عمود للفرز تصاعدي/تنازلي)</h2>
-      <span style="font-size:12px; color:var(--muted);">اضغط ⭐ لحفظ العقد أو "تحليل" لرؤية خطة الدخول</span>
-    </div>
+    <div class="panel-header"><h2>📋 جدول العقود المفلترة</h2></div>
     <div class="table-wrap">
       <table>
         <thead>
           <tr>
             <th class="no-sort">حفظ</th>
             <th onclick="sortBy('score')">التقييم <span id="sort_score" class="sort-arrow">▼</span></th>
-            <th onclick="sortBy('type')">النوع <span id="sort_type" class="sort-arrow"></span></th>
-            <th onclick="sortBy('dte')"><span title="DTE: أيام تقويمية حتى الانتهاء">الانتهاء (DTE)</span> <span id="sort_dte" class="sort-arrow"></span></th>
-            <th onclick="sortBy('strike')">السترايك <span id="sort_strike" class="sort-arrow"></span></th>
-            <th onclick="sortBy('ask')">العرض / الطلب <span id="sort_ask" class="sort-arrow"></span></th>
-            <th onclick="sortBy('spreadPct')">الفارق % <span id="sort_spreadPct" class="sort-arrow"></span></th>
-            <th onclick="sortBy('delta')">Delta <span id="sort_delta" class="sort-arrow"></span></th>
-            <th onclick="sortBy('theta')">Theta <span id="sort_theta" class="sort-arrow"></span></th>
-            <th onclick="sortBy('volume')">الحجم / OI <span id="sort_volume" class="sort-arrow"></span></th>
-            <th onclick="sortBy('breakeven')">التعادل <span id="sort_breakeven" class="sort-arrow"></span></th>
-            <th onclick="sortBy('qty')">الكمية لميزانيتك <span id="sort_qty" class="sort-arrow"></span></th>
+            <th onclick="sortBy('type')">النوع</th>
+            <th onclick="sortBy('dte')">الانتهاء</th>
+            <th onclick="sortBy('strike')">السترايك</th>
+            <th onclick="sortBy('ask')">Bid / Ask</th>
+            <th onclick="sortBy('spreadPct')">السبريد %</th>
+            <th onclick="sortBy('delta')">Delta</th>
+            <th onclick="sortBy('theta')">Theta</th>
+            <th onclick="sortBy('volume')">الحجم / OI</th>
+            <th onclick="sortBy('breakeven')">التعادل</th>
+            <th onclick="sortBy('qty')">الكمية</th>
             <th class="no-sort">إجراء</th>
           </tr>
         </thead>
@@ -994,223 +540,26 @@
     </div>
   </div>
 
-  <!-- Footer & Copyright -->
   <footer class="app-footer">
-    <div class="footer-brand">
-      <img src="./logo.png" alt="MA8ER PLUS+">
-      <span>جميع الحقوق محفوظة © 2026 — MA8ER PLUS+ FOR TECH SERVICES</span>
-    </div>
+    <div class="footer-brand"><img src="./logo.png" alt="MA8ER PLUS+"><span>جميع الحقوق محفوظة © 2026 — MA8ER PLUS+</span></div>
     <div style="margin-bottom:8px; font-size:12px; display:flex; gap:14px; justify-content:center; flex-wrap:wrap;">
       <a href="#methodModal" onclick="event.preventDefault(); openModal('methodModal');" style="color:var(--cyan); text-decoration:none;">منهجية Score</a>
-      <a href="#privacyModal" onclick="event.preventDefault(); openModal('privacyModal');" style="color:var(--cyan); text-decoration:none;">الخصوصية (حفظ محلي)</a>
-      <button type="button" class="btn" style="padding:3px 9px; font-size:11.5px; color:var(--gold);" onclick="openModal('privacyModal')">تنويه البيانات</button>
+      <a href="#privacyModal" onclick="event.preventDefault(); openModal('privacyModal');" style="color:var(--cyan); text-decoration:none;">الخصوصية</a>
     </div>
-    <div class="footer-sub">
-      تطوير وتصميم: <strong style="color:var(--cyan);">MA8ER PLUS+</strong> • منصة رادار الخيارات الذكي (Options Radar Pro)<br>
-      المصدر: Yahoo Finance عبر Google Apps Script • وتيرة التحديث التلقائي: كل 60 ثانية (عند عدم إخفاء الصفحة) • تنويه: قد تتأخر البيانات أو تُخزّن مؤقتاً؛ تاريخ OI غير مستقل (تُحدّث عادةً مرة يومياً) • ليست توصية استثمارية.
-    </div>
+    <div class="footer-sub">المصدر: Yahoo Finance / EODHD عبر Google Apps Script • ليست توصية استثمارية.</div>
   </footer>
 </div>
 
-
-<!-- Methodology Modal -->
-<div class="modal-backdrop" id="methodModal">
-  <div class="modal">
-    <div class="modal-head">
-      <h3>📐 منهجية Score والفلاتر</h3>
-      <button class="btn" onclick="closeModal('methodModal')">✕ إغلاق</button>
-    </div>
-    <div style="font-size:13px; line-height:1.8; color:var(--text);">
-      <p><strong>Score (0–100)</strong> يقيس جودة التنفيذ وجاذبية العقد، ولا يتنبأ باتجاه السهم:</p>
-      <ul style="padding-right:18px; margin:6px 0;">
-        <li><strong>جودة التنفيذ (35):</strong> السبريد (20)، العقود المفتوحة OI (9)، الحجم (6).</li>
-        <li><strong>جاذبية الرهان (65):</strong> الثيتا اليومية (15)، التعادل مقابل الحركة المتوقعة (20)، الدلتا (15)، IV مقابل ATM (15).</li>
-        <li><strong>الاستبعاد التلقائي:</strong> عقد منتهٍ، غياب Bid/Ask، سعر دون القيمة الذاتية، IV خارج 5%–300%، سبريد &gt; 12%، |Delta| &lt; 0.15، أو OI &lt; 100.</li>
-      </ul>
-      <p style="color:var(--muted); font-size:12px;">تأخير سلسلة الخيارات وتاريخ/حداثة OI: غير منشورين من المصدر ولا يتم تخمينهما.</p>
-    </div>
-  </div>
-</div>
-
-<!-- Privacy Modal -->
-<div class="modal-backdrop" id="privacyModal">
-  <div class="modal">
-    <div class="modal-head">
-      <h3>🔒 الخصوصية وحفظ البيانات</h3>
-      <button class="btn" onclick="closeModal('privacyModal')">✕ إغلاق</button>
-    </div>
-    <div style="font-size:13px; line-height:1.8; color:var(--text);">
-      <p>يتم حفظ المفضلة والملاحظات وإعدادات الخادم محلياً في متصفحك (<code>localStorage</code>) ولا تُرفع إلى خادم خارجي من طرفنا.</p>
-      <p style="color:var(--muted); font-size:12px;">طلبات الأسعار والسلاسل تمر عبر Google Apps Script إلى Yahoo Finance.</p>
-    </div>
-  </div>
-</div>
-
-<!-- Settings Modal -->
-<div class="modal-backdrop" id="settingsModal">
-  <div class="modal">
-    <div class="modal-head">
-      <h3>🔗 إعدادات الخادم المجاني والذكاء الاصطناعي</h3>
-      <button class="btn" onclick="closeModal('settingsModal')">✕ إغلاق</button>
-    </div>
-    <form onsubmit="event.preventDefault(); saveSettings();">
-      <div class="field" style="margin-bottom:12px;">
-        <label>رابط Google Apps Script Web App (المجاني)</label>
-        <input type="password" id="gasUrlInput" placeholder="https://script.google.com/macros/s/.../exec">
-      </div>
-      <button type="submit" class="btn btn-green" style="width:100%; justify-content:center;">💾 حفظ وتفعيل الاتصال الحقيقي</button>
-    </form>
-  </div>
-</div>
-
-<!-- Analyze Modal -->
-<div class="modal-backdrop" id="analyzeModal">
-  <div class="modal">
-    <div class="modal-head">
-      <h3 id="anTitle">📊 تحليل العقد وخطة التداول</h3>
-      <button class="btn" onclick="closeModal('analyzeModal')">✕ إغلاق</button>
-    </div>
-    <div id="anBody"></div>
-  </div>
-</div>
-
-<!-- Favorites Modal -->
-<div class="modal-backdrop" id="favModal">
-  <div class="modal">
-    <div class="modal-head">
-      <h3>⭐ قائمة عقودي المراقبة وملاحظاتي</h3>
-      <button class="btn" onclick="closeModal('favModal')">✕ إغلاق</button>
-    </div>
-    <div id="favBody"></div>
-  </div>
-</div>
-
-<!-- Share Card Modal -->
-<div class="modal-backdrop" id="shareModal">
-  <div class="modal">
-    <div class="modal-head">
-      <h3>📤 مشاركة بطاقة الصفقة</h3>
-      <button class="btn" onclick="closeModal('shareModal')">✕ إغلاق</button>
-    </div>
-    <div id="sharePreviewBox"></div>
-    <div style="display:grid; grid-template-columns: repeat(2, 1fr); gap:8px;">
-      <button class="btn btn-gold" style="justify-content:center;" onclick="copyShareText()">📋 نسخ النص</button>
-      <button class="btn btn-green" style="justify-content:center;" onclick="if(window.currentShareId) shareCardAsText(window.currentShareId); else copyShareText();">📤 مشاركة كنص</button>
-      <button class="btn" style="justify-content:center;" onclick="if(window.currentShareId) shareCardAsImage(window.currentShareId);">🖼️ مشاركة كصورة</button>
-      <button class="btn" style="justify-content:center;" onclick="if(window.currentShareId) downloadCardImage(window.currentShareId);">💾 حفظ الصورة (PNG)</button>
-    </div>
-  </div>
-</div>
-
-<!-- All Ranked Results Modal -->
-<div class="modal-backdrop" id="allRankedModal">
-  <div class="modal" style="max-width:860px;">
-    <div class="modal-head">
-      <h3>📋 كل النتائج المرتبة عبر التواريخ الممسوحة</h3>
-      <button class="btn" onclick="closeModal('allRankedModal')">✕ إغلاق</button>
-    </div>
-    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;"><div id="allRankedMeta" style="font-size:12px; color:var(--muted);"></div><label style="font-size:12px; color:var(--gold); display:inline-flex; gap:6px; align-items:center;"><input type="checkbox" id="showExcludedRanked" onchange="openAllRankedModal()"> إظهار المستبعدة وأسبابها</label></div>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>الدرجة</th><th>النوع</th><th>الانتهاء (DTE)</th><th>السترايك</th>
-            <th>Bid/Ask/Mid</th><th>السبريد</th><th>Delta</th><th>Θ/يوم %</th><th>إجراء</th>
-          </tr>
-        </thead>
-        <tbody id="allRankedBody"></tbody>
-      </table>
-    </div>
-  </div>
-</div>
-
-<!-- Admin / VIP Password Modal -->
-<div class="modal-backdrop" id="pinModal">
-  <div class="modal" style="max-width: 400px;">
-    <div class="modal-head">
-      <h3>🔐 دخول القائمة الإدارية (VIP)</h3>
-      <button class="btn" onclick="closeModal('pinModal')">✕ إغلاق</button>
-    </div>
-    <p style="font-size:13px; color:var(--muted); margin:0 0 12px;">أدخل الرقم السري لفتح لوحة التحكم والأقسام المتقدمة.</p>
-    <form onsubmit="event.preventDefault(); verifyPin();">
-      <input type="text" name="username" autocomplete="username" value="admin" style="display:none;" aria-hidden="true">
-      <div class="field">
-        <label>الرقم السري</label>
-        <input type="password" id="pinInput" autocomplete="current-password" placeholder="••••" inputmode="numeric">
-      </div>
-      <div id="pinError" class="pin-error">❌ الرقم السري غير صحيح، يرجى المحاولة مرة أخرى.</div>
-      <button type="submit" class="btn btn-gold" style="width:100%; justify-content:center; margin-top:14px;">🔓 فتح القائمة الجانبية</button>
-    </form>
-  </div>
-</div>
-
-<!-- Admin / VIP Side Drawer -->
+<div class="modal-backdrop" id="methodModal"><div class="modal"><div class="modal-head"><h3>📐 منهجية Score</h3><button class="btn" onclick="closeModal('methodModal')">✕</button></div><p style="font-size:13px;">تقييم جودة التنفيذ (35) وجاذبية العقد (65)، وليس احتمال ربح أو توقع اتجاه.</p></div></div>
+<div class="modal-backdrop" id="privacyModal"><div class="modal"><div class="modal-head"><h3>🔒 الخصوصية</h3><button class="btn" onclick="closeModal('privacyModal')">✕</button></div><p style="font-size:13px;">الحفظ محلي في المتصفح (localStorage)؛ المفاتيح تبقى في Script Properties.</p></div></div>
+<div class="modal-backdrop" id="settingsModal"><div class="modal"><div class="modal-head"><h3>🔗 إعدادات الخادم</h3><button class="btn" onclick="closeModal('settingsModal')">✕</button></div><form onsubmit="event.preventDefault(); saveSettings();"><div class="field" style="margin-bottom:12px;"><label>رابط Apps Script Web App</label><input type="password" id="gasUrlInput"></div><button type="submit" class="btn btn-green" style="width:100%; justify-content:center;">💾 حفظ</button></form></div></div>
+<div class="modal-backdrop" id="analyzeModal"><div class="modal"><div class="modal-head"><h3 id="anTitle">📊 تحليل</h3><button class="btn" onclick="closeModal('analyzeModal')">✕</button></div><div id="anBody"></div></div></div>
+<div class="modal-backdrop" id="favModal"><div class="modal"><div class="modal-head"><h3>⭐ المفضلة</h3><button class="btn" onclick="closeModal('favModal')">✕</button></div><div id="favBody"></div></div></div>
+<div class="modal-backdrop" id="shareModal"><div class="modal"><div class="modal-head"><h3>📤 مشاركة</h3><button class="btn" onclick="closeModal('shareModal')">✕</button></div><div id="sharePreviewBox"></div><div style="display:grid; grid-template-columns: repeat(2, 1fr); gap:8px;"><button class="btn btn-gold" onclick="copyShareText()">📋 نسخ النص</button><button class="btn btn-green" onclick="if(window.currentShareId) shareCardAsText(window.currentShareId);">📤 مشاركة نص</button><button class="btn" onclick="if(window.currentShareId) shareCardAsImage(window.currentShareId);">🖼️ مشاركة صورة</button><button class="btn" onclick="if(window.currentShareId) downloadCardImage(window.currentShareId);">💾 حفظ PNG</button></div></div></div>
+<div class="modal-backdrop" id="allRankedModal"><div class="modal" style="max-width:860px;"><div class="modal-head"><h3>📋 كل النتائج المرتبة</h3><button class="btn" onclick="closeModal('allRankedModal')">✕</button></div><div id="allRankedMeta" style="font-size:12px; color:var(--muted); margin-bottom:8px;"></div><div class="table-wrap"><table><thead><tr><th>الدرجة</th><th>النوع</th><th>الانتهاء</th><th>السترايك</th><th>Mid</th><th>السبريد</th><th>Delta</th><th>Θ/يوم %</th><th>إجراء</th></tr></thead><tbody id="allRankedBody"></tbody></table></div></div></div>
+<div class="modal-backdrop" id="pinModal"><div class="modal" style="max-width:400px;"><div class="modal-head"><h3>🔐 دخول VIP</h3><button class="btn" onclick="closeModal('pinModal')">✕</button></div><form onsubmit="event.preventDefault(); verifyPin();"><div class="field"><label>الرقم السري</label><input type="password" id="pinInput" inputmode="numeric"></div><div id="pinError" class="pin-error">❌ غير صحيح</div><button type="submit" class="btn btn-gold" style="width:100%; justify-content:center; margin-top:12px;">🔓 فتح</button></form></div></div>
 <div class="drawer-backdrop" id="drawerBackdrop" onclick="closeDrawer()"></div>
-<aside class="side-drawer" id="adminDrawer" aria-label="القائمة الجانبية الإدارية">
-  <div class="drawer-header">
-    <div class="drawer-title">
-      <h3>⚙️ لوحة التحكم</h3>
-      <span class="vip-badge">VIP / ADMIN</span>
-    </div>
-    <button class="btn" style="padding:5px 9px;" onclick="closeDrawer()">✕</button>
-  </div>
-
-  <div class="drawer-body">
-    <!-- Module 1: Visibility Toggles -->
-    <div class="drawer-card">
-      <div class="drawer-card-title">🎛️ التحكم بإظهار الأقسام</div>
-      <div class="toggle-row">
-        <span>فلاتر الاقتناص وحاسبة رأس المال</span>
-        <label class="switch">
-          <input type="checkbox" id="toggleSniperPanel" checked onchange="applyAdminToggles()">
-          <span class="slider"></span>
-        </label>
-      </div>
-      <div class="toggle-row">
-        <span>زر إعدادات الخادم في الأعلى</span>
-        <label class="switch">
-          <input type="checkbox" id="toggleServerBtn" onchange="applyAdminToggles()">
-          <span class="slider"></span>
-        </label>
-      </div>
-    </div>
-
-    <!-- Module 2: PIN Management -->
-    <div class="drawer-card">
-      <div class="drawer-card-title">🔑 إدارة الرقم السري</div>
-      <form onsubmit="event.preventDefault(); saveNewPin();">
-        <input type="text" name="username" autocomplete="username" value="admin" style="display:none;" aria-hidden="true">
-        <div class="field" style="margin-bottom:8px;">
-          <label>الرقم السري الجديد</label>
-          <input type="password" id="newPinInput" autocomplete="new-password" placeholder="أدخل الرقم الجديد (مثال: 4820)" inputmode="numeric">
-        </div>
-        <button type="submit" class="btn btn-green" style="width:100%; justify-content:center;">💾 حفظ الرقم السري</button>
-      </form>
-      <div id="pinSavedMsg" style="display:none; margin-top:8px; font-size:11.5px; color:var(--green); text-align:center; font-weight:700;">✅ تم تحديث الرقم السري وحفظه بنجاح</div>
-    </div>
-
-    <!-- Module 3: Upcoming Modules -->
-    <div class="drawer-card">
-      <div class="drawer-card-title">🚀 إضافات مستقبلية (Upcoming Modules)</div>
-      <div class="module-item">
-        <span>🐋 رادار الحيتان المتقدم</span>
-        <span class="soon-tag">قريباً</span>
-      </div>
-      <div class="module-item">
-        <span>📨 تنبيهات التليجرام الفورية</span>
-        <span class="soon-tag">قريباً</span>
-      </div>
-      <div class="module-item">
-        <span>📄 تصدير التقارير (PDF / CSV)</span>
-        <span class="soon-tag">قريباً</span>
-      </div>
-    </div>
-  </div>
-
-  <div class="drawer-footer">
-    <button class="btn btn-lock" onclick="lockAdminSession()">🔒 قفل الجلسة وإخفاء الأقسام (Lock)</button>
-  </div>
-</aside>
+<aside class="side-drawer" id="adminDrawer"><div class="drawer-header"><h3>⚙️ لوحة التحكم</h3><button class="btn" onclick="closeDrawer()">✕</button></div><div class="drawer-body"><div class="drawer-card"><div class="toggle-row"><span>فلاتر الاقتناص</span><input type="checkbox" id="toggleSniperPanel" checked onchange="applyAdminToggles()"></div><div class="toggle-row"><span>زر الخادم</span><input type="checkbox" id="toggleServerBtn" onchange="applyAdminToggles()"></div></div><div class="drawer-card"><form onsubmit="event.preventDefault(); saveNewPin();"><div class="field" style="margin-bottom:8px;"><label>PIN جديد</label><input type="password" id="newPinInput" inputmode="numeric"></div><button type="submit" class="btn btn-green" style="width:100%; justify-content:center;">💾 حفظ</button></form></div></div><div class="drawer-footer"><button class="btn btn-lock" onclick="lockAdminSession()">🔒 قفل</button></div></aside>
 
 <script src="./app.js"></script>
 </body>
