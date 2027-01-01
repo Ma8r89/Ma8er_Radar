@@ -58,6 +58,7 @@ function saveSettings() {
   fetchOptionsData();
 }
 
+const esc = v => String(v ?? '').replace(/[&<>"']/g, ch => `&#${ch.charCodeAt(0)};`);
 function renderEngineTelemetry(data) {
   const srcEl = document.getElementById('engineSourceBadge');
   const valEl = document.getElementById('engineValidationSummary');
@@ -101,7 +102,7 @@ function renderEngineTelemetry(data) {
   const unusual = Array.isArray(data.summary?.unusualActivity) ? data.summary.unusualActivity : [];
   if (unuEl) {
     unuEl.innerHTML = unusual.length
-      ? unusual.slice(0, 8).map(u => `<div style="padding:4px 0; border-bottom:1px dashed var(--border);">$${Number(u.strike).toFixed(2)} • Vol/OI: ${u.volOiRatio != null ? Number(u.volOiRatio).toFixed(1) : '—'} • ${(u.classification || []).join(', ')} • الاتجاه: ${u.directionInference || 'Unknown'}</div>`).join('')
+      ? unusual.slice(0, 8).map(u => `<div style="padding:4px 0; border-bottom:1px dashed var(--border);">$${Number(u.strike).toFixed(2)} • Vol/OI: ${u.volOiRatio != null ? Number(u.volOiRatio).toFixed(1) : '—'} • ${esc((u.classification || []).join(', '))} • الاتجاه: ${u.directionInference || 'Unknown'}</div>`).join('')
       : 'لا توجد إشارات نشاط غير اعتيادي مصنّفة في هذه السلسلة.';
   }
 }
@@ -169,7 +170,7 @@ async function fetchMarketSentiment() {
   const pairs = [{ sym: '^GSPC', id: 'sentSpx' }, { sym: 'SPY', id: 'sentSpy' }, { sym: 'QQQ', id: 'sentQqq' }, { sym: '^VIX', id: 'sentVix' }];
   await Promise.allSettled(pairs.map(async ({ sym, id }) => {
     try {
-      const res = await fetch(`${base}?symbol=${encodeURIComponent(sym)}&_t=${Date.now()}`, { cache: 'no-store' });
+      const res = await fetch(`${base}?symbol=${encodeURIComponent(sym)}&quote=1&_t=${Date.now()}`, { cache: 'no-store' });
       const d = await res.json();
       const price = Number(d?.price || 0), chg = Number(d?.changePercent ?? 0);
       const el = document.getElementById(id);
@@ -187,7 +188,9 @@ async function fetchStockInfo(sym) {
     const res = await fetch(`${getGasUrl()}?symbol=${encodeURIComponent(sym)}&info=1&_t=${Date.now()}`, { cache: 'no-store' });
     const d = await res.json();
     if (!d || (!d.earnings && !d.news)) throw new Error('no info');
-    if (body) body.textContent = `الأرباح القادمة: ${d.earnings?.nextEarningsDate || 'غير متاحة'}`;
+    if (sym !== state.ticker) return;
+    body.innerHTML = `<div>الأرباح القادمة: <strong>${esc(d.earnings?.nextEarningsDate || 'غير متاحة')}</strong> • عائد التوزيعات: ${d.dividendYield != null ? Number(d.dividendYield).toFixed(2) + '%' : '—'}</div>` +
+      (d.news || []).map(n => `<div style="margin-top:6px"><a target="_blank" rel="noopener" style="color:var(--cyan)" href="${/^https:/.test(n.link) ? esc(n.link) : '#'}">${esc(n.title)}</a> — ${esc(n.publisher)}</div>`).join('');
     if (meta) meta.textContent = d.cacheHit ? 'كاش' : 'مباشر';
   } catch (_) {
     if (meta) meta.textContent = 'غير متاح';
@@ -198,6 +201,8 @@ async function fetchStockInfo(sym) {
 async function fetchOptionsData(expTs = '') {
   const statusEl = document.getElementById('connStatus');
   const reqTicker = state.ticker;
+  expTs = expTs || state.selectedExp;
+  if (expTs && Number(expTs) + 75600 < Date.now() / 1000) expTs = state.selectedExp = '';
   const seq = state.seq = (state.seq || 0) + 1;
   const key = `${reqTicker}|${expTs || state.selectedExp}`;
   if (key !== state.shownKey) { state.shownKey = ''; clearData(`⏳ جارٍ تحميل ${reqTicker}…`); }
@@ -223,6 +228,8 @@ async function fetchOptionsData(expTs = '') {
     renderEngineTelemetry(data);
     populateExpirations();
     showTrend(state.trend);
+    const pcr = data.summary?.pcr?.volumeRatio;
+    document.getElementById('sentPcr').textContent = pcr != null ? Number(pcr).toFixed(2) : '—';
 
     const simAlert = document.getElementById('simAlert'); if (simAlert) simAlert.style.display = 'none';
     if (statusEl) { statusEl.className = 'status-pill live'; statusEl.innerHTML = '<span class="dot"></span><span>متصل</span>'; }
@@ -324,27 +331,32 @@ function computeUnifiedWalls() {
   return state.walls;
 }
 
-function processContracts() {
-  const S = state.spotPrice, expTs = Number(state.selectedExp), dte = calcDTE(expTs);
+function buildContracts(calls, puts, S, expTs, sym) {
   const list = [];
-  const mapSide = (arr, type) => arr.forEach(item => {
+  const near = [...calls, ...puts].filter(x => ivOk({ ivRaw: Number(x.impliedVolatility) }))
+    .sort((a, b) => Math.abs(a.strike - S) - Math.abs(b.strike - S)).slice(0, 4).map(x => Number(x.impliedVolatility));
+  const atmIv = near.length ? near.reduce((a, b) => a + b, 0) / near.length : 0;
+  const side = (arr, type) => arr.forEach(item => {
     const bid = Number(item.bid || 0), ask = Number(item.ask || 0);
     if (ask <= 0.02) return;
     const mid = bid > 0 ? (bid + ask) / 2 : ask;
-    const spreadPct = Number((((ask - bid) / mid) * 100).toFixed(1));
     const strike = Number(item.strike), eTs = Number(item.expiration || expTs);
     const T = Math.max(0, eTs + 75600 - Date.now() / 1000) / 86400 / 365;
     const ivRaw = Number(item.impliedVolatility || 0);
     const g = calcGreeks(S, strike, Math.max(T, 1 / 8760), 0.045, ivRaw || 0.45, type === 'CALL');
-    const obj = { id: `${state.ticker}_${formatExpDate(eTs)}_${type}_${strike}`, ticker: state.ticker, type, strike, expDate: formatExpDate(eTs), dte: calcDTE(eTs), expTs: eTs, T, ivRaw, bid, ask, mid, spreadPct, delta: g.delta, gamma: g.gamma, theta: g.theta, iv: Number(((ivRaw || 0.45) * 100).toFixed(1)), volume: Number(item.volume || 0), openInterest: Number(item.openInterest || 0), breakeven: Number((type === 'CALL' ? strike + mid : strike - mid).toFixed(2)) };
-    obj.score = scoreParts(obj, S, ivRaw).total;
-    list.push(obj);
+    const o = { id: `${sym}_${formatExpDate(eTs)}_${type}_${strike}`, ticker: sym, type, strike, expDate: formatExpDate(eTs), dte: calcDTE(eTs), expTs: eTs, T, ivRaw, bid, ask, mid, spreadPct: Number((((ask - bid) / mid) * 100).toFixed(1)), delta: g.delta, gamma: g.gamma, theta: g.theta, iv: Number(((ivRaw || 0.45) * 100).toFixed(1)), volume: Number(item.volume || 0), openInterest: Number(item.openInterest || 0), breakeven: Number((type === 'CALL' ? strike + mid : strike - mid).toFixed(2)) };
+    o.score = scoreParts(o, S, atmIv).total;
+    list.push(o);
   });
-  mapSide(state.rawCalls, 'CALL'); mapSide(state.rawPuts, 'PUT');
-  state.processed = list;
-  const kPr = document.getElementById('kpiPrice'); if (kPr) kPr.textContent = `$${S.toFixed(2)}`;
-  const kEx = document.getElementById('kpiActiveExp'); if (kEx) kEx.textContent = `${formatExpDate(expTs)} (${dte} يوم)`;
-  const tvN = document.getElementById('tvNotice'); if (tvN) tvN.textContent = `شارت ${state.ticker} • سعر الموقع: $${Number(S || 0).toFixed(2)} • تحقق من تطابق السعر وتأخير المزود قبل التنفيذ.`;
+  side(calls, 'CALL'); side(puts, 'PUT');
+  return list;
+}
+function processContracts() {
+  const S = state.spotPrice, expTs = Number(state.selectedExp);
+  state.processed = buildContracts(state.rawCalls, state.rawPuts, S, expTs, state.ticker);
+  document.getElementById('kpiPrice').textContent = `$${S.toFixed(2)}`;
+  document.getElementById('kpiActiveExp').textContent = `${formatExpDate(expTs)} (${calcDTE(expTs)} يوم)`;
+  document.getElementById('tvNotice').textContent = `شارت ${state.ticker} • سعر الموقع: $${S.toFixed(2)} • تحقق من تطابق السعر وتأخير المزود قبل التنفيذ.`;
   computeUnifiedWalls();
   renderGammaWalls();
   renderAll();
@@ -355,7 +367,7 @@ function renderGammaWalls() {
   const map = {};
   state.rawCalls.forEach(c => { const k = Number(c.strike); if (k > 0) { map[k] = map[k] || { c: 0, p: 0 }; map[k].c += Number(c.openInterest || 0); } });
   state.rawPuts.forEach(p => { const k = Number(p.strike); if (k > 0) { map[k] = map[k] || { c: 0, p: 0 }; map[k].p += Number(p.openInterest || 0); } });
-  const keys = Object.keys(map).map(Number).sort((a, b) => b - a).slice(0, 14);
+  const keys = Object.keys(map).map(Number).sort((a, b) => Math.abs(a - S) - Math.abs(b - S)).slice(0, 14).sort((a, b) => b - a);
   const maxT = Math.max(1, ...keys.map(k => map[k].c + map[k].p));
   const box = document.getElementById('gammaWallsBox'); if (!box) return;
   box.innerHTML = `<div style="font-size:12px; color:var(--cyan); margin-bottom:8px;">الانتهاء ${w.expDate}: Call Wall $${w.callWall} • Put Wall $${w.putWall} • المنتصف $${w.mid} • عقود: C=${state.rawCalls.length} / P=${state.rawPuts.length}</div>` +
@@ -392,6 +404,11 @@ function renderAll() {
     if (typeF !== 'ALL' && c.type !== typeF) return false;
     if (c.score < scoreF || c.ask > maxP || c.spreadPct > maxSp || c.volume < minV || c.openInterest < minO || c.iv > maxIv) return false;
     if (volGtOi && c.volume <= c.openInterest) return false;
+    const money = document.getElementById('moneynessFilter').value;
+    if (money !== 'ALL') {
+      const S = state.spotPrice, m = Math.abs(c.strike - S) / S <= 0.02 ? 'ATM' : ((c.type === 'CALL') === (c.strike < S) ? 'ITM' : 'OTM');
+      if (m !== money) return false;
+    }
     const absD = Math.abs(c.delta); if (absD < minD || absD > maxD) return false;
     if (wallProx < 100 && state.callWall && state.putWall) {
       if (Math.min(Math.abs(c.strike - state.callWall) / state.callWall * 100, Math.abs(c.strike - state.putWall) / state.putWall * 100) > wallProx) return false;
@@ -399,7 +416,13 @@ function renderAll() {
     return true;
   }).map(c => ({ ...c, qty: sizeFor(c, budget) }));
 
-  filtered.sort((a, b) => state.sortDir === 'asc' ? a[state.sortCol] - b[state.sortCol] : b[state.sortCol] - a[state.sortCol]);
+  const k = state.sortCol, dir = state.sortDir === 'asc' ? 1 : -1;
+  filtered.sort((a, b) => dir * (typeof a[k] === 'string' ? a[k].localeCompare(b[k]) : (a[k] || 0) - (b[k] || 0)));
+  document.querySelectorAll('thead th[onclick]').forEach(th => {
+    let s = th.querySelector('.sort-arrow');
+    if (!s) { s = document.createElement('span'); s.className = 'sort-arrow'; th.appendChild(s); }
+    s.textContent = th.getAttribute('onclick').includes(`'${k}'`) ? (dir > 0 ? '▲' : '▼') : '';
+  });
   state.picks = filtered.filter(c => c.score > 0 && (!budget || c.qty > 0));
   const best = state.picks[0];
   if (best) {
@@ -410,6 +433,8 @@ function renderAll() {
     document.getElementById('spotScore').textContent = `${best.score}/100`;
     document.getElementById('spotAnalyzeBtn').onclick = () => analyzeContract(best.id);
   }
+  document.getElementById('spotDesc').textContent = best ? `أعلى عقد ضمن الفلاتر • دلتا ${best.delta} • سبريد ${best.spreadPct}%` : 'لا يوجد عقد ضمن الشروط الحالية.';
+  if (!best) ['spotName','spotExpBadge','spotMid','spotBe','spotScore'].forEach(id => { document.getElementById(id).textContent = '—'; });
   const kStr = document.getElementById('kpiStrongCount'); if (kStr) kStr.textContent = String(filtered.filter(c => c.score >= 75).length);
   const topSub = document.getElementById('kpiTopScoreSub');
   if (topSub) { const maxS = filtered.length ? Math.max(...filtered.map(c => c.score)) : 0; topSub.textContent = `أعلى تقييم في الجدول: ${maxS}/100`; }
@@ -472,28 +497,52 @@ function toggleFav(id) {
 }
 function renderFavorites() {
   const box = document.getElementById('favBody'); if (!box) return;
-  box.innerHTML = state.favorites.length ? state.favorites.map(f => `<div>${f.ticker} ${f.type} $${f.strike} <button onclick="toggleFav('${f.id}');renderFavorites();">حذف</button></div>`).join('') : '<p>لا توجد عقود محفوظة.</p>';
+  box.innerHTML = state.favorites.length ? state.favorites.map(f => `<div>${f.ticker} ${f.type} $${f.strike} (${f.expDate}) <button onclick="toggleFav('${f.id}');renderFavorites();">حذف</button></div>`).join('') : '<p>لا توجد عقود محفوظة.</p>';
 }
 
-function resetFilters() {
-  ['maxSpreadFilter','minVolFilter','minOiFilter','minDeltaFilter','maxDeltaFilter','maxIvFilter','wallProxFilter'].forEach(id => { const el = document.getElementById(id); if (el) el.value = el.defaultValue; });
-  const v = document.getElementById('volGtOiFilter'); if (v) v.checked = false;
-  state.activeStrategy = 'balanced';
-  renderAll();
+const MODE_DTE = { balanced: [0, 45], scalp: [0, 2], swing: [14, 30] };
+const PRESETS = {
+  scalp: ['سكالبينج', { minDeltaFilter: 0.35, maxDeltaFilter: 0.55, maxIvFilter: 90 }],
+  swing: ['سوينج', { minDeltaFilter: 0.5, maxDeltaFilter: 0.7, maxIvFilter: 55 }],
+  whale: ['Vol > OI', {}],
+  gamma: ['قرب الجدران', { wallProxFilter: 1 }]
+};
+function markPreset(name) {
+  document.querySelectorAll('.preset-btn').forEach(b => b.classList.toggle('active', b.id === 'preset_' + name));
+  document.getElementById('activeStrategyBadge').textContent = `الوضع: ${PRESETS[name]?.[0] || 'متوازن'}`;
+  document.getElementById('scanModeSelect').value = state.scanMode;
 }
-function resetAllState() { state.simOffsets = {}; state.scanMode = 'balanced'; const b = document.getElementById('budgetInput'); if (b) b.value = ''; resetFilters(); }
+function clearFilterInputs() {
+  ['maxSpreadFilter','minVolFilter','minOiFilter','minDeltaFilter','maxDeltaFilter','maxIvFilter','wallProxFilter','maxPriceFilter'].forEach(id => { const el = document.getElementById(id); el.value = el.defaultValue; });
+  ['typeFilter','scoreFilter','moneynessFilter','sizeMode'].forEach(id => { const el = document.getElementById(id); const i = [...el.options].findIndex(o => o.defaultSelected); el.selectedIndex = Math.max(0, i); });
+  document.getElementById('volGtOiFilter').checked = false;
+}
+function resetFilters() { clearFilterInputs(); state.scanMode = state.activeStrategy = 'balanced'; markPreset('balanced'); renderAll(); runAutoScan(state.ticker, state.expirations, 'balanced'); }
+function resetAllState() { state.simOffsets = {}; document.getElementById('budgetInput').value = ''; resetFilters(); }
 function toggleAdvancedFilters() { document.getElementById('advFiltersBox')?.classList.toggle('open'); }
-function applyPreset(mode) { state.activeStrategy = mode; state.scanMode = mode === 'scalp' ? 'scalp' : mode === 'swing' ? 'swing' : 'balanced'; renderAll(); runAutoScan(state.ticker, state.expirations, state.scanMode, false); }
-function onScanModeChange(m) { state.scanMode = m; runAutoScan(state.ticker, state.expirations, m, false); }
+function applyPreset(name) {
+  clearFilterInputs();
+  Object.entries(PRESETS[name][1]).forEach(([id, v]) => { document.getElementById(id).value = v; });
+  document.getElementById('volGtOiFilter').checked = name === 'whale';
+  state.activeStrategy = name; state.scanMode = MODE_DTE[name] ? name : 'balanced';
+  markPreset(name); renderAll();
+  const [lo, hi] = MODE_DTE[state.scanMode], inRange = ts => calcDTE(Number(ts)) >= lo && calcDTE(Number(ts)) <= hi;
+  const exp = state.expirations.find(inRange);
+  if (exp && !inRange(state.selectedExp)) fetchOptionsData(String(exp));
+  else runAutoScan(state.ticker, state.expirations, state.scanMode);
+}
+function onScanModeChange(m) { state.scanMode = m; runAutoScan(state.ticker, state.expirations, m); }
 
 async function runAutoScan(ticker, expirations, mode = 'balanced', force = false) {
   const sym = String(ticker || '').toUpperCase(), seq = ++state.scanSeq;
   const statusEl = document.getElementById('scanProgressText');
-  const targets = (expirations || []).map(ts => ({ ts: Number(ts), dte: calcDTE(Number(ts)) })).filter(x => x.dte <= 45).sort((a, b) => a.dte - b.dte).slice(0, 6);
-  if (mode === 'scalp' && !targets.some(x => x.dte <= 2)) { if (statusEl) statusEl.textContent = 'لا يوجد انتهاء سكالبينج (0-2 أيام).'; renderScanCardsUI([]); return; }
+  const [lo, hi] = MODE_DTE[mode] || MODE_DTE.balanced;
+  const targets = (expirations || []).map(ts => ({ ts: Number(ts), dte: calcDTE(Number(ts)) })).filter(x => x.dte >= lo && x.dte <= hi).sort((a, b) => a.dte - b.dte).slice(0, 6);
+  if (!targets.length) { state.scanResults = []; statusEl.textContent = `لا يوجد انتهاء بين ${lo} و${hi} يوماً.`; renderScanCardsUI([]); return; }
   const cacheKey = `${sym}|${mode}`;
-  if (!force && state.scanCache[cacheKey] && Date.now() - state.scanCache[cacheKey].ts < SCAN_CACHE_TTL_MS) { state.scanResults = state.scanCache[cacheKey].results; renderScanCardsUI(state.scanResults); return; }
+  if (!force && state.scanCache[cacheKey] && Date.now() - state.scanCache[cacheKey].ts < SCAN_CACHE_TTL_MS) { state.scanResults = state.scanCache[cacheKey].results; statusEl.textContent = `نتائج محفوظة (أقل من 3 دقائق): ${state.scanResults.length} عقد`; renderScanCardsUI(state.scanResults); return; }
   const collected = [];
+  let failed = 0;
   for (let i = 0; i < targets.length; i++) {
     if (seq !== state.scanSeq || state.ticker !== sym) return;
     if (statusEl) statusEl.textContent = `جارٍ مسح ${i + 1} من ${targets.length}...`;
@@ -501,24 +550,19 @@ async function runAutoScan(ticker, expirations, mode = 'balanced', force = false
       let calls = state.rawCalls, puts = state.rawPuts, spot = state.spotPrice;
       if (String(targets[i].ts) !== String(state.selectedExp)) {
         const d = await (await fetch(`${getGasUrl()}?symbol=${encodeURIComponent(sym)}&date=${targets[i].ts}&_t=${Date.now()}`, { cache: 'no-store' })).json();
+        if (d.status === 'error') throw new Error(d.code);
         spot = Number(d.price || spot); calls = d.calls || []; puts = d.puts || [];
       }
-      const add = (arr, type) => arr.forEach(item => {
-        const bid = Number(item.bid || 0), ask = Number(item.ask || 0); if (ask <= 0.02) return;
-        const mid = bid > 0 ? (bid + ask) / 2 : ask, spreadPct = Number((((ask - bid) / mid) * 100).toFixed(1));
-        const g = calcGreeks(spot, Number(item.strike), Math.max(targets[i].dte / 365, 1 / 365), 0.045, Number(item.impliedVolatility || 0.45), type === 'CALL');
-        const obj = { id: `${sym}_${targets[i].ts}_${type}_${item.strike}`, ticker: sym, type, strike: Number(item.strike), expDate: formatExpDate(targets[i].ts), dte: targets[i].dte, bid, ask, mid, spreadPct, delta: g.delta, theta: g.theta, volume: Number(item.volume || 0), openInterest: Number(item.openInterest || 0), ivRaw: Number(item.impliedVolatility || 0) };
-        obj.score = scoreParts(obj, spot, obj.ivRaw || 0.45).total;
-        if (obj.score > 0 && spreadPct <= SCAN_FILTERS.maxSpreadPct && obj.volume >= SCAN_FILTERS.minVolume && obj.openInterest >= SCAN_FILTERS.minOI) collected.push(obj);
+      buildContracts(calls, puts, spot, targets[i].ts, sym).forEach(o => {
+        if (o.score > 0 && o.spreadPct <= SCAN_FILTERS.maxSpreadPct && o.volume >= SCAN_FILTERS.minVolume && o.openInterest >= SCAN_FILTERS.minOI) collected.push(o);
       });
-      add(calls, 'CALL'); add(puts, 'PUT');
-    } catch (_) {}
+    } catch (_) { failed++; }
   }
   if (seq !== state.scanSeq || state.ticker !== sym) return;
   collected.sort((a, b) => b.score - a.score);
   state.scanResults = collected;
   state.scanCache[cacheKey] = { ts: Date.now(), results: collected };
-  if (statusEl) statusEl.textContent = `اكتمل المسح: ${collected.length} عقد`;
+  if (statusEl) statusEl.textContent = `اكتمل المسح: ${collected.length} عقد${failed ? ` • تعذر ${failed} تاريخ` : ''}`;
   renderScanCardsUI(collected);
 }
 
@@ -553,6 +597,7 @@ function updatePnlSim(id, newStockStr, mid, delta) {
 }
 
 function openAllRankedModal() {
+  document.getElementById('allRankedMeta').textContent = `${(state.scanResults || []).length} عقد • يعرض أول 60`;
   document.getElementById('allRankedBody').innerHTML = (state.scanResults || []).slice(0, 60).map(c => `<tr><td>${c.score}</td><td>${c.type}</td><td>${c.expDate}</td><td>$${c.strike.toFixed(2)}</td><td>$${c.mid.toFixed(2)}</td><td>${c.spreadPct}%</td><td>${c.delta}</td><td>${(Math.abs(c.theta)/c.mid*100).toFixed(1)}%</td><td><button class="btn btn-green" onclick="closeModal('allRankedModal');analyzeContract('${c.id}')">تحليل</button></td></tr>`).join('') || '<tr><td colspan="9">لا توجد نتائج.</td></tr>';
   openModal('allRankedModal');
 }
@@ -587,29 +632,36 @@ function syncAdminUI() { document.getElementById('sniperSectionPanel')?.classLis
 function saveNewPin() { const np = document.getElementById('newPinInput').value.trim(); if (np) localStorage.setItem('ma8er_admin_pin', np); }
 function lockAdminSession() { sessionStorage.removeItem('ma8er_admin_unlocked'); closeDrawer(); syncAdminUI(); }
 
+// عطل NYSE لعام 2027 — حدّثها سنوياً
+const HOLIDAYS = ['2027-01-01','2027-01-18','2027-02-15','2027-03-26','2027-05-31','2027-06-18','2027-07-05','2027-09-06','2027-11-25','2027-12-24'];
 function usMarketOpen() {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).map(x => [x.type, x.value]));
   const m = Number(p.hour) * 60 + Number(p.minute);
-  return !['Sat', 'Sun'].includes(p.weekday) && m >= 570 && m < 960;
+  const n = nyDateParts(new Date()), day = `${n.y}-${String(n.m).padStart(2, '0')}-${String(n.d).padStart(2, '0')}`;
+  return !['Sat', 'Sun'].includes(p.weekday) && !HOLIDAYS.includes(day) && m >= 570 && m < (day === '2027-11-26' ? 780 : 960);
 }
 const priceAge = () => state.marketTime ? Math.max(0, Math.round(Date.now() / 1000 - state.marketTime)) : null;
 
 function renderPlan() {
   const clock = document.getElementById('liveClock');
   if (clock) { const age = formatPriceAge(priceAge()); clock.textContent = `السوق الأمريكي: ${usMarketOpen() ? 'مفتوح' : 'مغلق'}${age ? ` • عمر السعر: ${age}` : ''}`; }
+  const stale = !usMarketOpen() || priceAge() == null || priceAge() > 1200;
+  document.getElementById('staleNote').style.display = stale && state.processed.length ? 'block' : 'none';
   const box = document.getElementById('planBox'); if (!box) return;
   const sl = Number(document.getElementById('slPctInput')?.value);
   if (!(sl >= 1 && sl <= 99)) { box.innerHTML = '<span style="color:var(--red);">⛔ الوقف يجب أن يكون بين 1% و99%.</span>'; return; }
   const pick = state.picks?.[0];
   if (!pick) { box.textContent = 'خطة الدخول: لا بطاقة ضمن الشروط الحالية.'; return; }
   const plan = getAdaptivePlan(pick);
-  box.innerHTML = `<strong>خطة الدخول:</strong> ${pick.ticker} ${pick.type} $${pick.strike.toFixed(2)} • Mid: <strong>$${pick.mid.toFixed(2)}</strong> • وقف: <strong>$${plan.slPrice.toFixed(2)}</strong> • هدف: <strong>$${plan.tpPrice.toFixed(2)}</strong>`;
+  box.innerHTML = `<strong>${stale ? '⚠️ للمرجعية فقط — ' : ''}خطة الدخول:</strong> ${pick.ticker} ${pick.type} $${pick.strike.toFixed(2)} • Mid: <strong>$${pick.mid.toFixed(2)}</strong> • وقف: <strong>$${plan.slPrice.toFixed(2)}</strong> • هدف: <strong>$${plan.tpPrice.toFixed(2)}</strong>`;
 }
 
 window.addEventListener('DOMContentLoaded', () => {
   const tInp = document.getElementById('tickerInput');
   tInp?.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); changeTicker(tInp.value); } });
   syncAdminUI(); loadTradingView(state.ticker); fetchOptionsData(); renderPlan();
-  setInterval(() => { renderPlan(); if (!document.hidden && Date.now() - (state.sliderAt || 0) > 60000) fetchOptionsData(state.selectedExp); }, 60000);
+  let tick = 0;
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); const b = document.getElementById('installBtn'); b.style.display = ''; b.onclick = () => { e.prompt(); b.style.display = 'none'; }; });
+  setInterval(() => { renderPlan(); tick++; if ((usMarketOpen() || tick % 5 === 0) && !document.hidden && Date.now() - (state.sliderAt || 0) > 60000) fetchOptionsData(state.selectedExp); }, 60000);
   document.addEventListener('input', e => { if (e.target.type === 'range') state.sliderAt = Date.now(); });
 });
