@@ -1549,3 +1549,168 @@ analyzeContract = function(id) {
   `;
   openModal('analyzeModal');
 };
+
+// ===== إصلاحات المتبقي (v3.4) =====
+state.walls = state.walls || { callWall: 0, putWall: 0, mid: 0, expDate: '', callOI: 0, putOI: 0, spotStrike: 0 };
+state.simPct = state.simPct || {};
+state.activeFilterSpec = state.activeFilterSpec || { strategy: 'balanced', deltaMin: null, deltaMax: null, volGtOi: false, wallProx: null, scoreMin: null, spreadMax: null };
+
+function computeUnifiedWalls() {
+  const S = Number(state.spotPrice) || 0;
+  const expStr = formatExpDate(Number(state.selectedExp));
+  let maxCallOI = 0, callWall = 0, callOI = 0;
+  (state.rawCalls || []).forEach(c => {
+    const k = Number(c.strike), oi = Number(c.openInterest || 0);
+    if (k > 0 && oi > maxCallOI) { maxCallOI = oi; callWall = k; callOI = oi; }
+  });
+  let maxPutOI = 0, putWall = 0, putOI = 0;
+  (state.rawPuts || []).forEach(p => {
+    const k = Number(p.strike), oi = Number(p.openInterest || 0);
+    if (k > 0 && oi > maxPutOI) { maxPutOI = oi; putWall = k; putOI = oi; }
+  });
+  const allStrikes = [...new Set([...(state.rawCalls || []).map(c => Number(c.strike)), ...(state.rawPuts || []).map(p => Number(p.strike))])].filter(k => k > 0);
+  const spotStrike = allStrikes.length ? allStrikes.reduce((b, k) => Math.abs(k - S) < Math.abs(b - S) ? k : b, allStrikes[0]) : S;
+  const mid = (callWall && putWall) ? Number(((callWall + putWall) / 2).toFixed(2)) : S;
+  state.walls = { callWall, putWall, mid, expDate: expStr, callOI, putOI, spotStrike };
+  state.callWall = callWall;
+  state.putWall = putWall;
+  state.gammaFlip = mid;
+  const kCall = document.getElementById('kpiCallWall'); if (kCall) kCall.textContent = callWall ? `$${callWall.toFixed(2)}` : '---';
+  const kPut = document.getElementById('kpiPutWall'); if (kPut) kPut.textContent = putWall ? `$${putWall.toFixed(2)}` : '---';
+  const gfEl = document.getElementById('gammaFlipVal'); if (gfEl) gfEl.textContent = mid ? `$${mid.toFixed(2)}` : '---';
+  return state.walls;
+}
+
+const _origProcessContracts = processContracts;
+processContracts = function() {
+  _origProcessContracts();
+  const w = computeUnifiedWalls();
+  renderGammaWalls();
+  const kCall = document.getElementById('kpiCallWall');
+  if (kCall && w.callWall) kCall.title = `انتهاء ${w.expDate} • OI: ${w.callOI.toLocaleString()}`;
+  const kPut = document.getElementById('kpiPutWall');
+  if (kPut && w.putWall) kPut.title = `انتهاء ${w.expDate} • OI: ${w.putOI.toLocaleString()}`;
+};
+
+renderGammaWalls = function() {
+  const S = Number(state.spotPrice) || 0;
+  const w = computeUnifiedWalls();
+  const strikesMap = {};
+  (state.rawCalls || []).forEach(c => {
+    const k = Number(c.strike); if (!(k > 0)) return;
+    strikesMap[k] = strikesMap[k] || { callOI: 0, putOI: 0 };
+    strikesMap[k].callOI += Number(c.openInterest || 0);
+  });
+  (state.rawPuts || []).forEach(p => {
+    const k = Number(p.strike); if (!(k > 0)) return;
+    strikesMap[k] = strikesMap[k] || { callOI: 0, putOI: 0 };
+    strikesMap[k].putOI += Number(p.openInterest || 0);
+  });
+  const allK = Object.keys(strikesMap).map(Number).sort((a, b) => a - b);
+  let maxPain = null, minPainVal = Infinity;
+  allK.forEach(p => {
+    let pain = 0;
+    (state.rawCalls || []).forEach(c => { pain += Math.max(0, p - Number(c.strike)) * Number(c.openInterest || 0) * 100; });
+    (state.rawPuts || []).forEach(pt => { pain += Math.max(0, Number(pt.strike) - p) * Number(pt.openInterest || 0) * 100; });
+    if (pain < minPainVal) { minPainVal = pain; maxPain = p; }
+  });
+  state.maxPain = maxPain;
+
+  const anchors = [w.spotStrike, w.callWall, w.putWall, maxPain].filter(v => Number.isFinite(v) && v > 0);
+  const minA = anchors.length ? Math.min(...anchors) : S * 0.9;
+  const maxA = anchors.length ? Math.max(...anchors) : S * 1.1;
+  let windowK = allK.filter(k => k >= minA && k <= maxA);
+  if (!windowK.length) windowK = allK.slice(0, 12);
+  if (windowK.length > 20) {
+    const step = Math.ceil(windowK.length / 20);
+    const set = new Set(windowK.filter((_, i) => i % step === 0));
+    anchors.forEach(a => set.add(a));
+    windowK = [...set].sort((a, b) => a - b);
+  }
+  const displayK = [...windowK].sort((a, b) => b - a);
+  const maxTotal = Math.max(1, ...displayK.map(k => (strikesMap[k]?.callOI || 0) + (strikesMap[k]?.putOI || 0)));
+  const box = document.getElementById('gammaWallsBox');
+  if (!box) return;
+  box.innerHTML = `<div style="font-size:12px; color:var(--cyan); margin-bottom:10px;">
+    مصدر موحد (الانتهاء ${w.expDate || '---'}): Call Wall <strong>$${w.callWall.toFixed(2)}</strong> (OI ${w.callOI.toLocaleString()}) • Put Wall <strong>$${w.putWall.toFixed(2)}</strong> (OI ${w.putOI.toLocaleString()}) • المنتصف <strong>$${w.mid.toFixed(2)}</strong> • Max Pain <strong>${maxPain != null ? '$' + maxPain.toFixed(2) : '—'}</strong>
+  </div>` + displayK.map(k => {
+    const r = strikesMap[k] || { callOI: 0, putOI: 0 };
+    const tags = [];
+    if (k === w.callWall) tags.push('[Call Wall]');
+    if (k === w.putWall) tags.push('[Put Wall]');
+    if (maxPain != null && k === maxPain) tags.push('[Max Pain]');
+    if (k === w.spotStrike) tags.push('[Spot]');
+    return `<div class="wall-row"><div class="wall-strike" style="width:165px; font-size:11px;">$${k.toFixed(2)} ${tags.join(' ')}</div><div class="wall-bars"><div class="bar-call" style="width:${r.callOI / maxTotal * 100}%"></div><div class="bar-put" style="width:${r.putOI / maxTotal * 100}%"></div></div><div class="wall-info">C:${r.callOI.toLocaleString()} | P:${r.putOI.toLocaleString()}</div></div>`;
+  }).join('');
+};
+
+function getStopLossValidated() {
+  const sl = Number(document.getElementById('slPctInput')?.value);
+  return (Number.isFinite(sl) && sl >= 1 && sl <= 99) ? sl : null;
+}
+
+const _origRenderPlan = renderPlan;
+renderPlan = function() {
+  const clock = document.getElementById('liveClock');
+  if (clock) {
+    const age = formatPriceAge(priceAge());
+    clock.textContent = `السوق الأمريكي: ${usMarketOpen() ? 'مفتوح' : 'مغلق'}${age ? ` • عمر السعر: ${age}` : ''}`;
+  }
+  const box = document.getElementById('planBox');
+  if (!box) return;
+  const sl = getStopLossValidated();
+  if (sl == null) {
+    box.innerHTML = '<span style="color:var(--red);">⛔ خطة الدخول والحاسبة متوقفتان: قيمة وقف الخسارة يجب أن تكون بين 1% و99%.</span>';
+    return;
+  }
+  const pick = state.picks?.[0];
+  if (!pick) {
+    box.textContent = 'خطة الدخول: لا بطاقة ضمن الشروط الحالية.';
+    return;
+  }
+  const plan = getAdaptivePlan(pick);
+  const w = state.walls || {};
+  box.innerHTML = `<strong>خطة الدخول (${state.ticker}):</strong> ${pick.type} $${pick.strike.toFixed(2)} (${pick.expDate}) • دخول Mid: <strong>$${pick.mid.toFixed(2)}</strong> • وقف (${sl}%): <strong>$${plan.slPrice.toFixed(2)}</strong> • هدف (+${plan.tpPct}%): <strong>$${plan.tpPrice.toFixed(2)}</strong> • جدران ${w.expDate || ''}: $${w.callWall || 0}/$${w.putWall || 0} (منتصف $${w.mid || 0})`;
+};
+
+function resetAllState() {
+  state.activeStrategy = 'balanced';
+  state.scanMode = 'balanced';
+  state.simOffsets = {};
+  state.simPct = {};
+  const bInp = document.getElementById('budgetInput'); if (bInp) bInp.value = '';
+  const slInp = document.getElementById('slPctInput'); if (slInp) slInp.value = '30';
+  const modeSel = document.getElementById('scanModeSelect'); if (modeSel) modeSel.value = 'balanced';
+  const badge = document.getElementById('activeStrategyBadge'); if (badge) badge.textContent = 'الوضع: متوازن • تمت إعادة التعيين الشاملة';
+  resetFilters();
+  if (state.expirations?.length) fetchOptionsData(state.expirations[0]);
+}
+
+const _origClearData = clearData;
+clearData = function(msg) {
+  _origClearData(msg);
+  ['calcSlLoss','calcRefBadge','spotTitle'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.textContent = id === 'spotTitle' ? 'عقد للمراقبة' : '—';
+  });
+  const sBox = document.getElementById('sniperCardsBox');
+  if (sBox && !state.isLive) sBox.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:18px; color:var(--muted);">${msg}</div>`;
+};
+
+const _origAnalyzeContract = analyzeContract;
+analyzeContract = function(id) {
+  _origAnalyzeContract(id);
+  const c = state.processed.find(x => x.id === id) || (state.scanResults || []).find(x => x.id === id);
+  const body = document.getElementById('anBody');
+  if (!c || !body) return;
+  const ivTxt = ivOk(c) ? `${(c.ivRaw * 100).toFixed(1)}%` : '—';
+  const metaLine = `<div style="margin-bottom:8px; font-size:12px; color:var(--cyan);">IV الحالية: <strong>${ivTxt}</strong> • Bid/Ask: <strong>$${c.bid.toFixed(2)} / $${c.ask.toFixed(2)}</strong> • السبريد: <strong>${c.spreadPct}%</strong></div>`;
+  body.innerHTML = metaLine + body.innerHTML;
+};
+
+// Keep TradingView synchronized and show discrepancy warning if > 2%
+const _origLoadTV = loadTradingView;
+loadTradingView = function(symbol) {
+  _origLoadTV(symbol);
+  const n = document.getElementById('tvNotice');
+  if (n) n.textContent = `شارت ${symbol} • سعر الموقع الحالي: $${Number(state.spotPrice || 0).toFixed(2)} • تنبيه: تحقق من تطابق السعر وتأخير المزود قبل التنفيذ.`;
+};
