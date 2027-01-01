@@ -1233,3 +1233,319 @@ window.addEventListener('DOMContentLoaded', () => {
     setTimeout(() => { splash.classList.add('hide'); setTimeout(() => splash.remove(), 550); }, 3000);
   });
 })();
+
+// ===== إصلاحات شاملة لاختبار الأزرار (v3.3) =====
+state.activeStrategy = state.activeStrategy || 'balanced';
+state.simOffsets = state.simOffsets || {};
+state.allScanEntries = state.allScanEntries || [];
+
+function tagAllSectionsTicker(sym) {
+  const s = sym ? String(sym).toUpperCase() : '---';
+  ['sniperSectionPanel', 'stockInfoPanel', 'spotlightCard'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.dataset.ticker = s;
+  });
+}
+
+const _origChangeTicker = changeTicker;
+changeTicker = function(sym) {
+  const clean = (sym || '').trim().toUpperCase();
+  state.seq = (state.seq || 0) + 1;
+  state.scanSeq = (state.scanSeq || 0) + 1;
+  state.scanResults = [];
+  state.allScanEntries = [];
+  state.processed = [];
+  state.picks = [];
+  state.rawCalls = [];
+  state.rawPuts = [];
+  state.shownKey = '';
+  state.ticker = clean || '';
+  tagAllSectionsTicker(clean || 'EMPTY');
+
+  const infoBody = document.getElementById('stockInfoBody');
+  if (infoBody) infoBody.textContent = clean ? `⏳ جارٍ تحميل أخبار ${clean}...` : '⚠️ لم يتم إدخال رمز سهم.';
+  const infoLbl = document.getElementById('infoTickerLbl');
+  if (infoLbl) infoLbl.textContent = clean || '---';
+  const scanTxt = document.getElementById('scanProgressText');
+  if (scanTxt) scanTxt.textContent = clean ? `⏳ إلغاء المسح السابق • جارٍ مسح ${clean}...` : '⚠️ بحث فارغ: لا يوجد رمز للمسح.';
+  const cardsBox = document.getElementById('sniperCardsBox');
+  if (cardsBox) cardsBox.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:18px; color:var(--muted);">${clean ? `⏳ جارٍ تحميل بطاقات ${clean}...` : '⚠️ أدخل رمز سهم صحيح.'}</div>`;
+  const spotName = document.getElementById('spotName'); if (spotName) spotName.textContent = '---';
+  const spotDesc = document.getElementById('spotDesc'); if (spotDesc) spotDesc.textContent = clean ? `⏳ جارٍ تحميل ${clean}...` : 'لا يوجد رمز محدد.';
+
+  if (!clean) {
+    const box = document.getElementById('tickerInput');
+    if (box) { box.placeholder = '⚠️ اكتب رمز السهم أولاً'; box.focus(); }
+    clearData('⚠️ بحث فارغ — لم تُعرض بيانات أي شركة سابقة');
+    const st = document.getElementById('connStatus');
+    if (st) { st.className = 'status-pill'; st.innerHTML = '<span class="dot"></span><span>رمز فارغ</span>'; }
+    return;
+  }
+  return _origChangeTicker(clean);
+};
+
+// Fix Gamma Walls to always include Call Wall, Put Wall, Max Pain, and Spot in a continuous-windowed display
+renderGammaWalls = function() {
+  const S = Number(state.spotPrice) || 0;
+  const strikesMap = {};
+  const allCalls = [...state.rawCalls].sort((a, b) => Number(a.strike) - Number(b.strike));
+  const allPuts = [...state.rawPuts].sort((a, b) => Number(a.strike) - Number(b.strike));
+
+  allCalls.forEach(c => {
+    const k = Number(c.strike);
+    if (!(k > 0)) return;
+    strikesMap[k] = strikesMap[k] || { callOI: 0, putOI: 0 };
+    strikesMap[k].callOI += Number(c.openInterest || 0);
+  });
+  allPuts.forEach(p => {
+    const k = Number(p.strike);
+    if (!(k > 0)) return;
+    strikesMap[k] = strikesMap[k] || { callOI: 0, putOI: 0 };
+    strikesMap[k].putOI += Number(p.openInterest || 0);
+  });
+
+  const allK = Object.keys(strikesMap).map(Number).sort((a, b) => a - b);
+  let maxPain = null, minPainVal = Infinity;
+  allK.forEach(p => {
+    let pain = 0;
+    allCalls.forEach(c => { pain += Math.max(0, p - Number(c.strike)) * Number(c.openInterest || 0) * 100; });
+    allPuts.forEach(pt => { pain += Math.max(0, Number(pt.strike) - p) * Number(pt.openInterest || 0) * 100; });
+    if (pain < minPainVal) { minPainVal = pain; maxPain = p; }
+  });
+  state.maxPain = maxPain;
+
+  // Deterministic walls across chain (with fallback to spot)
+  let maxCallOI = 0, callWall = S;
+  allCalls.forEach(c => { const oi = Number(c.openInterest || 0); if (oi > maxCallOI) { maxCallOI = oi; callWall = Number(c.strike); } });
+  let maxPutOI = 0, putWall = S;
+  allPuts.forEach(p => { const oi = Number(p.openInterest || 0); if (oi > maxPutOI) { maxPutOI = oi; putWall = Number(p.strike); } });
+  state.callWall = Number(callWall || S);
+  state.putWall = Number(putWall || S);
+
+  const anchors = [S, state.callWall, state.putWall, maxPain].filter(v => Number.isFinite(v) && v > 0);
+  const minA = anchors.length ? Math.min(...anchors) : S * 0.9;
+  const maxA = anchors.length ? Math.max(...anchors) : S * 1.1;
+
+  // Build contiguous slice covering anchors plus neighboring strikes
+  let windowStrikes = allK.filter(k => k >= minA * 0.98 && k <= maxA * 1.02);
+  if (!windowStrikes.length) windowStrikes = allK.slice(0, 14);
+  if (windowStrikes.length > 22) {
+    const step = Math.ceil(windowStrikes.length / 22);
+    const sampled = windowStrikes.filter((_, idx) => idx % step === 0);
+    anchors.forEach(a => {
+      const closest = allK.reduce((best, k) => Math.abs(k - a) < Math.abs(best - a) ? k : best, allK[0]);
+      if (closest && !sampled.includes(closest)) sampled.push(closest);
+    });
+    windowStrikes = [...new Set(sampled)].sort((a, b) => a - b);
+  }
+  const displayStrikes = [...windowStrikes].sort((a, b) => b - a);
+  const maxTotal = Math.max(1, ...displayStrikes.map(k => (strikesMap[k]?.callOI || 0) + (strikesMap[k]?.putOI || 0)));
+
+  const box = document.getElementById('gammaWallsBox');
+  if (!box) return;
+  const mpTxt = maxPain != null ? `$${maxPain.toFixed(2)}` : 'غير متاح';
+  const metaBar = `<div style="font-size:12px; color:var(--cyan); margin-bottom:10px;">
+    🎯 <strong>Max Pain (مدخلات: OI للانتهاء النشط مرتبة تصاعدياً):</strong> <bdi dir="ltr">${mpTxt}</bdi>
+    • Call Wall: <bdi dir="ltr">$${state.callWall.toFixed(2)}</bdi> • Put Wall: <bdi dir="ltr">$${state.putWall.toFixed(2)}</bdi>
+    • حداثة OI: غير منشورة من المصدر.
+  </div>`;
+  box.innerHTML = metaBar + displayStrikes.map(k => {
+    const row = strikesMap[k] || { callOI: 0, putOI: 0 };
+    const tags = [];
+    if (Math.abs(k - state.callWall) < 1e-6) tags.push('[Call Wall]');
+    if (Math.abs(k - state.putWall) < 1e-6) tags.push('[Put Wall]');
+    if (maxPain != null && Math.abs(k - maxPain) < 1e-6) tags.push('[Max Pain]');
+    if (allK.length && Math.abs(k - S) / Math.max(S, 1) <= 0.012) tags.push('[Spot]');
+    return `<div class="wall-row">
+      <div class="wall-strike" style="width:155px; font-size:11px;">$${k.toFixed(2)} ${tags.join(' ')}</div>
+      <div class="wall-bars">
+        <div class="bar-call" style="width:${(row.callOI / maxTotal) * 100}%"></div>
+        <div class="bar-put" style="width:${(row.putOI / maxTotal) * 100}%"></div>
+      </div>
+      <div class="wall-info">C:${row.callOI.toLocaleString()} | P:${row.putOI.toLocaleString()}</div>
+    </div>`;
+  }).join('');
+};
+
+// Strategy buttons actually constrain both scan & table + show "لا نتائج ضمن الشروط"
+const _origApplyPreset = applyPreset;
+applyPreset = function(mode) {
+  state.activeStrategy = mode;
+  document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('preset_' + mode)?.classList.add('active');
+  const badge = document.getElementById('activeStrategyBadge');
+  if (mode === 'scalp') {
+    state.scanMode = 'scalp';
+    document.getElementById('maxSpreadFilter').value = '5';
+    document.getElementById('minDeltaFilter').value = '0.40';
+    document.getElementById('maxDeltaFilter').value = '0.55';
+    document.getElementById('minVolFilter').value = '500';
+    document.getElementById('volGtOiFilter').checked = false;
+    document.getElementById('wallProxFilter').value = '100';
+    document.getElementById('maxIvFilter').value = '90';
+    if (badge) badge.textContent = 'الوضع: سكالبينج (0-2 أيام، Spread ≤5%، Delta 0.40-0.55)';
+  } else if (mode === 'swing') {
+    state.scanMode = 'swing';
+    document.getElementById('maxSpreadFilter').value = '8';
+    document.getElementById('minDeltaFilter').value = '0.55';
+    document.getElementById('maxDeltaFilter').value = '0.70';
+    document.getElementById('maxIvFilter').value = '55';
+    document.getElementById('volGtOiFilter').checked = false;
+    document.getElementById('wallProxFilter').value = '100';
+    if (badge) badge.textContent = 'الوضع: سوينج (14-30 يوم، Spread ≤8%، Delta 0.55-0.70)';
+  } else if (mode === 'whale') {
+    state.scanMode = 'balanced';
+    document.getElementById('scoreFilter').value = '0';
+    document.getElementById('minVolFilter').value = '500';
+    document.getElementById('volGtOiFilter').checked = true;
+    document.getElementById('wallProxFilter').value = '100';
+    if (badge) badge.textContent = 'الوضع: حجم يفوق OI (Vol > OI، Vol ≥ 500)';
+  } else if (mode === 'gamma') {
+    state.scanMode = 'balanced';
+    document.getElementById('scoreFilter').value = '0';
+    document.getElementById('wallProxFilter').value = '1';
+    document.getElementById('volGtOiFilter').checked = false;
+    if (badge) badge.textContent = 'الوضع: قرب جدران OI (ضمن 1% من Call/Put Wall)';
+  } else {
+    state.scanMode = 'balanced';
+    if (badge) badge.textContent = 'الوضع: متوازن';
+  }
+  const sel = document.getElementById('scanModeSelect'); if (sel) sel.value = state.scanMode;
+  renderAll();
+  runAutoScan(state.ticker, state.expirations, state.scanMode, false);
+};
+
+// Override renderAll to enforce strategy rules, delta warning, and strongCount sync
+const _origRenderAll = renderAll;
+renderAll = function() {
+  const minD = Number(document.getElementById('minDeltaFilter')?.value ?? 0);
+  const maxD = Number(document.getElementById('maxDeltaFilter')?.value ?? 1);
+  const warnBox = document.getElementById('deltaWarnBox');
+  if (warnBox) warnBox.style.display = (minD > maxD) ? 'block' : 'none';
+
+  _origRenderAll();
+
+  const strat = state.activeStrategy;
+  const tbody = document.getElementById('contractsBody');
+  const S = state.spotPrice;
+  const scoreF = Number(document.getElementById('scoreFilter')?.value || 0);
+  const maxSpreadF = Number(document.getElementById('maxSpreadFilter')?.value || 100);
+  const volGtOiF = Boolean(document.getElementById('volGtOiFilter')?.checked);
+  const wallProxF = Number(document.getElementById('wallProxFilter')?.value || 100);
+
+  let rows = [...state.processed];
+  if (strat === 'scalp') rows = rows.filter(c => c.dte >= 0 && c.dte <= 2 && Math.abs(c.delta) >= 0.40 && Math.abs(c.delta) <= 0.55 && c.spreadPct <= 5);
+  if (strat === 'swing') rows = rows.filter(c => c.dte >= 14 && c.dte <= 30 && Math.abs(c.delta) >= 0.55 && Math.abs(c.delta) <= 0.70 && c.spreadPct <= 8);
+  if (volGtOiF) rows = rows.filter(c => c.volume > c.openInterest);
+  if (wallProxF < 100 && state.callWall && state.putWall) {
+    rows = rows.filter(c => Math.min(Math.abs(c.strike - state.callWall) / state.callWall * 100, Math.abs(c.strike - state.putWall) / state.putWall * 100) <= wallProxF);
+  }
+  if (minD > maxD) rows = [];
+  rows = rows.filter(c => c.score >= scoreF && c.spreadPct <= maxSpreadF);
+
+  const kStr = document.getElementById('kpiStrongCount');
+  if (kStr) kStr.textContent = String(rows.filter(c => c.score >= 75).length);
+
+  if (tbody && (strat === 'scalp' || strat === 'swing' || volGtOiF || wallProxF < 100 || minD > maxD)) {
+    if (!rows.length) {
+      tbody.innerHTML = `<tr><td colspan="13" style="text-align:center; padding:24px; color:var(--gold);">لا نتائج ضمن الشروط الحالية للاستراتيجية (${strat}).</td></tr>`;
+    }
+  }
+
+  // Re-apply saved slider offsets after auto-refresh without resetting
+  Object.entries(state.simOffsets).forEach(([id, pct]) => {
+    const ns = S * (1 + Number(pct) / 100);
+    const c = state.processed.find(x => x.id === id) || (state.scanResults || []).find(x => x.id === id);
+    if (c) updatePnlSim(id, ns, c.mid, c.delta);
+  });
+};
+
+// Fix RTL-intuitive slider + sync with % input + save offset
+updatePnlSim = function(id, newStockStr, mid, delta) {
+  const newS = Number(newStockStr);
+  const c = state.processed.find(x => x.id === id) || (state.scanResults || []).find(x => x.id === id);
+  const baseMid = c ? c.mid : Number(mid);
+  const est = c ? estimateOptionPrice(c, newS, 0, 0) : Math.max(0.01, baseMid + (newS - state.spotPrice) * Number(delta));
+  const pct = baseMid > 0 ? ((est - baseMid) / baseMid) * 100 : 0;
+  const movePct = state.spotPrice > 0 ? ((newS - state.spotPrice) / state.spotPrice) * 100 : 0;
+  state.simOffsets[id] = Number(movePct.toFixed(2));
+  const o = document.getElementById('simNewOpt_' + id), p = document.getElementById('simPnlPct_' + id);
+  if (o) o.textContent = `العقد: $${est.toFixed(2)} (السهم ${movePct >= 0 ? '+' : ''}${movePct.toFixed(1)}%)`;
+  if (p) { p.textContent = `${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%`; p.style.color = pct >= 0 ? 'var(--green)' : 'var(--red)'; }
+};
+
+// Respect filters in "كل النتائج مرتبة" unless "إظهار المستبعدة وأسبابها" is checked
+openAllRankedModal = function() {
+  const showEx = Boolean(document.getElementById('showExcludedRanked')?.checked);
+  const scoreF = Number(document.getElementById('scoreFilter')?.value || 0);
+  const maxSpreadF = Number(document.getElementById('maxSpreadFilter')?.value || 100);
+  const meta = state.scanMeta || {};
+  const list = state.scanResults || [];
+  const visible = showEx ? list : list.filter(c => c.score >= scoreF && c.spreadPct <= maxSpreadF);
+  const mEl = document.getElementById('allRankedMeta');
+  if (mEl) mEl.textContent = `الوضع: ${state.scanMode} • معروض: ${visible.length} من ${list.length} • فلتر: Score ≥ ${scoreF} وSpread ≤ ${maxSpreadF}% • التواريخ: ${(meta.scannedDates || []).join(', ') || '—'}`;
+  const bEl = document.getElementById('allRankedBody');
+  if (bEl) {
+    bEl.innerHTML = visible.slice(0, 80).map(c => {
+      const reasons = [];
+      if (c.score < scoreF) reasons.push(`Score ${c.score} < ${scoreF}`);
+      if (c.spreadPct > maxSpreadF) reasons.push(`Spread ${c.spreadPct}% > ${maxSpreadF}%`);
+      const tag = reasons.length ? ` <span style="color:var(--red); font-size:11px;">(مستبعد: ${reasons.join('، ')})</span>` : '';
+      return `<tr>
+        <td><strong>${c.score}</strong>${tag}</td><td>${c.type}</td><td>${c.expDate} (${c.dte}d)</td>
+        <td>$${c.strike.toFixed(2)}</td><td>$${c.bid.toFixed(2)}/$${c.ask.toFixed(2)}/$${c.mid.toFixed(2)}</td>
+        <td>${c.spreadPct}%</td><td>${c.delta}</td><td>${(Math.abs(c.theta) / c.mid * 100).toFixed(1)}%</td>
+        <td><button class="btn btn-green" style="padding:4px 8px; font-size:11px;" onclick="closeModal('allRankedModal'); analyzeContract('${c.id}');">تحليل</button></td>
+      </tr>`;
+    }).join('') || '<tr><td colspan="9" style="text-align:center; padding:18px;">لا توجد نتائج مطابقة للفلاتر الحالية.</td></tr>';
+  }
+  openModal('allRankedModal');
+};
+
+// Enrich analyzeContract with time/IV/USD P&L, vertical spread alternative, watchlist note & latency disclosure
+analyzeContract = function(id) {
+  const c = state.processed.find(x => x.id === id) || (state.scanResults || []).find(x => x.id === id);
+  if (!c) return;
+  const S = state.spotPrice;
+  const plan = getAdaptivePlan(c);
+  const pDay1 = estimateOptionPrice(c, S, 1, 0);
+  const pIvUp = estimateOptionPrice(c, S, 0, 5);
+  const pIvDn = estimateOptionPrice(c, S, 0, -5);
+  const moves = [
+    { label: '-6%', s: S * 0.94 }, { label: '-3%', s: S * 0.97 },
+    { label: '+3%', s: S * 1.03 }, { label: '+6%', s: S * 1.06 }
+  ];
+  const scenRows = moves.map(m => {
+    const p = estimateOptionPrice(c, m.s, 0, 0);
+    const dUsd = (p - c.mid) * 100;
+    const dPct = ((p - c.mid) / c.mid) * 100;
+    const col = dUsd >= 0 ? 'var(--green)' : 'var(--red)';
+    return `<div class="scen-box"><div style="font-size:11px; color:var(--muted);">السهم ${m.label}</div><strong style="color:${col};">$${p.toFixed(2)}</strong><div style="font-size:10.5px; color:${col};">${dPct >= 0 ? '+' : ''}${dPct.toFixed(1)}% (${dUsd >= 0 ? '+' : ''}$${dUsd.toFixed(0)})</div></div>`;
+  }).join('');
+  const shortLeg = state.processed
+    .filter(x => x.expDate === c.expDate && x.type === c.type && x.bid > 0 && (c.type === 'CALL' ? x.strike > c.strike : x.strike < c.strike))
+    .sort((a, b) => Math.abs(a.strike - c.strike) - Math.abs(b.strike - c.strike))[0];
+  const spreadHtml = shortLeg ? `<div style="margin-top:10px; background:var(--card2); border:1px solid var(--border); padding:10px; border-radius:9px; font-size:12px;">
+    <strong>🔀 بديل سبريد عمودي:</strong> شراء $${c.strike} / بيع $${shortLeg.strike} • صافي التكلفة: <strong>$${Math.max(1, (c.mid - shortLeg.mid) * 100).toFixed(0)}</strong> • أقصى ربح: <strong style="color:var(--green);">$${Math.max(0, (Math.abs(shortLeg.strike - c.strike) - Math.max(0.01, c.mid - shortLeg.mid)) * 100).toFixed(0)}</strong>
+  </div>` : '';
+  const favItem = state.favorites.find(f => f.id === c.id);
+  document.getElementById('anTitle').textContent = `📊 تحليل ${c.ticker} ${c.type} $${c.strike} (${c.expDate})`;
+  document.getElementById('anBody').innerHTML = `
+    <p style="font-size:12.5px; color:var(--muted);">الانتهاء: <strong>${c.expDate} (${c.dte} يوم)</strong> • التعادل: <strong style="color:var(--gold);">$${c.breakeven}</strong> • تأخير السلسلة وتاريخ OI: غير منشورين من المصدر.</p>
+    <div class="scen-grid" style="grid-template-columns: repeat(2, 1fr);">${scenRows}</div>
+    <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:6px; margin-bottom:10px; font-size:11px; text-align:center;">
+      <div class="scen-box"><span>مرور يوم (Theta)</span><strong>$${pDay1.toFixed(2)}</strong></div>
+      <div class="scen-box"><span>IV +5 نقاط</span><strong>$${pIvUp.toFixed(2)}</strong></div>
+      <div class="scen-box"><span>IV -5 نقاط</span><strong>$${pIvDn.toFixed(2)}</strong></div>
+    </div>
+    <div style="background:var(--bg); border:1px solid var(--border); padding:12px; border-radius:10px; font-size:13px; margin-bottom:10px;">
+      الدخول Mid: <strong>$${c.mid.toFixed(2)}</strong> • الوقف: <strong>$${plan.slPrice.toFixed(2)}</strong> • الهدف (+${plan.tpPct}%): <strong>$${plan.tpPrice.toFixed(2)}</strong>
+    </div>
+    ${spreadHtml}
+    <div style="margin-top:10px; display:flex; gap:8px; align-items:center;">
+      <button class="btn btn-gold" onclick="toggleFav('${c.id}'); analyzeContract('${c.id}');">${favItem ? '★ محفوظ في المفضلة' : '☆ أضف للمفضلة'}</button>
+      <input type="text" value="${String(favItem?.note || '').replace(/"/g, '&quot;')}" placeholder="ملاحظة على الصفقة..." oninput="updateFavNote('${c.id}', this.value)" style="flex:1; background:var(--bg); border:1px solid var(--border); color:var(--text); padding:7px 10px; border-radius:8px; font-size:12px;">
+    </div>
+  `;
+  openModal('analyzeModal');
+};
