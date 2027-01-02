@@ -20,6 +20,7 @@ let state = {
   simOffsets: {},
   seq: 0,
   scanSeq: 0,
+  abortCtrl: null,
   shownKey: '',
   marketTime: 0,
   picks: [],
@@ -96,34 +97,39 @@ function renderEngineTelemetry(data) {
 
   const warns = Array.isArray(data.warnings) ? data.warnings : [];
   if (warnEl) {
-    warnEl.innerHTML = warns.map(w => `<div>⚠️ ${String(w).replace(/</g, '&lt;')}</div>`).join('');
+    warnEl.innerHTML = warns.map(w => `<div>⚠️ ${esc(w)}</div>`).join('');
   }
 
   const unusual = Array.isArray(data.summary?.unusualActivity) ? data.summary.unusualActivity : [];
   if (unuEl) {
     unuEl.innerHTML = unusual.length
-      ? unusual.slice(0, 8).map(u => `<div style="padding:4px 0; border-bottom:1px dashed var(--border);">$${Number(u.strike).toFixed(2)} • Vol/OI: ${u.volOiRatio != null ? Number(u.volOiRatio).toFixed(1) : '—'} • ${esc((u.classification || []).join(', '))} • الاتجاه: ${u.directionInference || 'Unknown'}</div>`).join('')
+      ? unusual.slice(0, 8).map(u => `<div style="padding:4px 0; border-bottom:1px dashed var(--border);">$${Number(u.strike).toFixed(2)} • Vol/OI: ${u.volOiRatio != null ? Number(u.volOiRatio).toFixed(1) : '—'} • ${esc((u.classification || []).join(', '))} • الاتجاه: ${esc(u.directionInference || 'Unknown')}</div>`).join('')
       : 'لا توجد إشارات نشاط غير اعتيادي مصنّفة في هذه السلسلة.';
   }
 }
 
 function changeTicker(sym) {
   const clean = (sym || '').trim().toUpperCase();
-  state.seq = (state.seq || 0) + 1;
-  state.scanSeq = (state.scanSeq || 0) + 1;
-  state.scanResults = []; state.processed = []; state.picks = []; state.rawCalls = []; state.rawPuts = []; state.shownKey = '';
   const box = document.getElementById('tickerInput');
   if (!clean) {
     if (box) { box.placeholder = '⚠️ اكتب رمز السهم أولاً'; box.focus(); }
-    clearData('⚠️ بحث فارغ');
     return;
   }
+  if (state.abortCtrl) { try { state.abortCtrl.abort(); } catch (_) {} }
+  state.abortCtrl = new AbortController();
+  state.seq = (state.seq || 0) + 1;
+  state.scanSeq = (state.scanSeq || 0) + 1;
+  state.scanResults = []; state.processed = []; state.picks = []; state.rawCalls = []; state.rawPuts = []; state.shownKey = '';
   state.ticker = clean;
   state.selectedExp = '';
   if (box) box.value = clean;
   const lbl = document.getElementById('lblTicker'); if (lbl) lbl.textContent = clean;
   const cLbl = document.getElementById('chartTickerLbl'); if (cLbl) cLbl.textContent = clean;
   document.querySelectorAll('.chip').forEach(c => c.classList.toggle('active', c.textContent.trim() === clean));
+  renderEngineTelemetry(null);
+  const wallsBox = document.getElementById('gammaWallsBox'); if (wallsBox) wallsBox.innerHTML = '';
+  const cardsBox = document.getElementById('sniperCardsBox'); if (cardsBox) cardsBox.innerHTML = '';
+  clearData(`⏳ جارٍ تحميل ${esc(clean)}…`);
   loadTradingView(clean);
   fetchOptionsData();
 }
@@ -204,17 +210,19 @@ async function fetchOptionsData(expTs = '') {
   expTs = expTs || state.selectedExp;
   if (expTs && Number(expTs) + 75600 < Date.now() / 1000) expTs = state.selectedExp = '';
   const seq = state.seq = (state.seq || 0) + 1;
+  const ctrl = state.abortCtrl || new AbortController();
+  state.abortCtrl = ctrl;
   const key = `${reqTicker}|${expTs || state.selectedExp}`;
-  if (key !== state.shownKey) { state.shownKey = ''; clearData(`⏳ جارٍ تحميل ${reqTicker}…`); }
+  if (key !== state.shownKey) { state.shownKey = ''; clearData(`⏳ جارٍ تحميل ${esc(reqTicker)}…`); }
 
   let url = `${getGasUrl()}?symbol=${encodeURIComponent(reqTicker)}&_t=${Date.now()}&trend=1`;
   if (expTs) url += `&date=${expTs}`;
 
   try {
-    const res = await fetch(url, { cache: 'no-store' });
+    const res = await fetch(url, { cache: 'no-store', signal: ctrl.signal });
     const data = await res.json();
-    if (seq !== state.seq) return;
-    if (!data || data.status === 'error' || (!data.calls && !data.puts) || !Number(data.price)) throw new Error(data?.message || 'Invalid data');
+    if (seq !== state.seq || reqTicker !== state.ticker) return;
+    if (!data || data.status === 'error' || (!data.calls && !data.puts) || !Number(data.price)) throw new Error(data?.message || 'رمز غير موجود أو بيانات غير صالحة');
 
     state.isLive = true;
     state.spotPrice = Number(data.price);
@@ -229,7 +237,8 @@ async function fetchOptionsData(expTs = '') {
     populateExpirations();
     showTrend(state.trend);
     const pcr = data.summary?.pcr?.volumeRatio;
-    document.getElementById('sentPcr').textContent = pcr != null ? Number(pcr).toFixed(2) : '—';
+    const pcrEl = document.getElementById('sentPcr');
+    if (pcrEl) pcrEl.textContent = pcr != null ? Number(pcr).toFixed(2) : '—';
 
     const simAlert = document.getElementById('simAlert'); if (simAlert) simAlert.style.display = 'none';
     if (statusEl) { statusEl.className = 'status-pill live'; statusEl.innerHTML = '<span class="dot"></span><span>متصل</span>'; }
@@ -242,12 +251,12 @@ async function fetchOptionsData(expTs = '') {
     fetchStockInfo(reqTicker);
     runAutoScan(reqTicker, state.expirations, state.scanMode, false);
   } catch (err) {
-    if (seq !== state.seq) return;
+    if (err?.name === 'AbortError' || seq !== state.seq || reqTicker !== state.ticker) return;
     state.isLive = false;
     renderEngineTelemetry(null);
     const simAlert = document.getElementById('simAlert'); if (simAlert) simAlert.style.display = 'flex';
     if (statusEl) { statusEl.className = 'status-pill'; statusEl.innerHTML = '<span class="dot"></span><span>غير متصل</span>'; }
-    clearData(`⚠️ ${err.message || 'تعذر جلب البيانات'}`);
+    clearData(`⚠️ ${esc(err.message || 'تعذر جلب البيانات')}`);
   }
 }
 
@@ -266,7 +275,7 @@ function onExpiryChange() { const v = document.getElementById('expFilter')?.valu
 function showTrend(t) {
   const box = document.getElementById('trendBox'); if (!box) return;
   if (!t) { box.textContent = 'حالة السهم: غير متاحة'; return; }
-  box.innerHTML = `<strong>حالة السهم: ${t.direction || '—'}</strong> • SMA20: ${Number(t.sma20 || 0).toFixed(2)} • SMA50: ${Number(t.sma50 || 0).toFixed(2)}`;
+  box.innerHTML = `<strong>حالة السهم: ${esc(t.direction || '—')}</strong> • SMA20: ${Number(t.sma20 || 0).toFixed(2)} • SMA50: ${Number(t.sma50 || 0).toFixed(2)}`;
 }
 function clearData(msg) {
   state.rawCalls = []; state.rawPuts = []; state.processed = []; state.picks = [];
@@ -392,7 +401,8 @@ function renderAll() {
   const typeF = document.getElementById('typeFilter')?.value || 'ALL';
   const scoreF = Number(document.getElementById('scoreFilter')?.value || 0);
   const maxP = Number(document.getElementById('maxPriceFilter')?.value) || 999;
-  const budget = Math.max(0, Number(document.getElementById('budgetInput')?.value) || 0);
+  const rawBudget = Number(document.getElementById('budgetInput')?.value);
+  const budget = Number.isFinite(rawBudget) && rawBudget > 0 ? rawBudget : 0;
   const maxSp = Number(document.getElementById('maxSpreadFilter')?.value) || 100;
   const minV = Number(document.getElementById('minVolFilter')?.value) || 0;
   const minO = Number(document.getElementById('minOiFilter')?.value) || 0;
@@ -416,15 +426,19 @@ function renderAll() {
     return true;
   }).map(c => ({ ...c, qty: sizeFor(c, budget) }));
 
+  // فصل الفرز عن التوصية نهائياً
+  const rankedByScore = [...filtered].filter(c => c.score > 0 && (!budget || c.qty > 0)).sort((a, b) => b.score - a.score);
+  state.picks = rankedByScore;
+  const best = state.picks[0];
+
   const k = state.sortCol, dir = state.sortDir === 'asc' ? 1 : -1;
-  filtered.sort((a, b) => dir * (typeof a[k] === 'string' ? a[k].localeCompare(b[k]) : (a[k] || 0) - (b[k] || 0)));
+  const sortedForTable = [...filtered].sort((a, b) => dir * (typeof a[k] === 'string' ? a[k].localeCompare(b[k]) : (a[k] || 0) - (b[k] || 0)));
   document.querySelectorAll('thead th[onclick]').forEach(th => {
     let s = th.querySelector('.sort-arrow');
     if (!s) { s = document.createElement('span'); s.className = 'sort-arrow'; th.appendChild(s); }
     s.textContent = th.getAttribute('onclick').includes(`'${k}'`) ? (dir > 0 ? '▲' : '▼') : '';
   });
-  state.picks = filtered.filter(c => c.score > 0 && (!budget || c.qty > 0));
-  const best = state.picks[0];
+
   if (best) {
     document.getElementById('spotName').textContent = `${best.ticker} ${best.type} $${best.strike.toFixed(2)}`;
     document.getElementById('spotExpBadge').textContent = `📅 ${best.expDate} (${best.dte}d)`;
@@ -441,7 +455,7 @@ function renderAll() {
 
   const tbody = document.getElementById('contractsBody');
   if (tbody) {
-    tbody.innerHTML = filtered.length ? filtered.map(c => `<tr>
+    tbody.innerHTML = sortedForTable.length ? sortedForTable.map(c => `<tr>
       <td><button class="star-btn ${state.favorites.some(f => f.id === c.id) ? 'saved' : ''}" onclick="toggleFav('${c.id}')">★</button></td>
       <td><span class="score-badge ${c.score >= 75 ? 'score-high' : 'score-mid'}">${c.score}</span></td>
       <td><span class="${c.type === 'CALL' ? 'type-call' : 'type-put'}">${c.type}</span></td>
@@ -462,14 +476,21 @@ function renderAll() {
 
 function updateRiskCalculator(ref, budget) {
   const set = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; };
+  const resetCalc = (msg = '—') => {
+    set('calcContracts', msg);
+    ['calcTotalCost', 'calcSlPrice', 'calcSlLoss', 'calcMaxLoss', 'calcRefBadge'].forEach(id => set(id, '—'));
+  };
   const sl = Number(document.getElementById('slPctInput')?.value);
-  if (!(sl >= 1 && sl <= 99)) { ['calcContracts','calcTotalCost','calcSlPrice','calcSlLoss','calcMaxLoss'].forEach(id => set(id, '—')); return; }
-  if (!(budget > 0)) return set('calcContracts', '— أدخل ميزانيتك');
-  if (!ref) return set('calcContracts', '—');
+  if (!(sl >= 1 && sl <= 99)) return resetCalc('—');
+  if (!(budget > 0)) return resetCalc('— أدخل ميزانيتك');
+  if (!ref) return resetCalc('—');
   const unit = ref.mid * 100, qty = sizeFor(ref, budget);
-  set('calcContracts', `${qty} عقد`); set('calcTotalCost', `$${(qty * unit).toFixed(0)}`);
+  if (qty <= 0) return resetCalc('0 عقد (الميزانية أقل من عقد)');
+  set('calcContracts', `${qty} عقد`);
+  set('calcTotalCost', `$${(qty * unit).toFixed(0)}`);
   set('calcSlPrice', `$${(ref.mid * (1 - sl / 100)).toFixed(2)}`);
-  set('calcSlLoss', `$${(qty * unit * sl / 100).toFixed(0)}`); set('calcMaxLoss', `$${(qty * unit).toFixed(0)}`);
+  set('calcSlLoss', `$${(qty * unit * sl / 100).toFixed(0)}`);
+  set('calcMaxLoss', `$${(qty * unit).toFixed(0)}`);
   set('calcRefBadge', `(${ref.ticker} ${ref.type} $${ref.strike})`);
 }
 
@@ -497,7 +518,7 @@ function toggleFav(id) {
 }
 function renderFavorites() {
   const box = document.getElementById('favBody'); if (!box) return;
-  box.innerHTML = state.favorites.length ? state.favorites.map(f => `<div>${f.ticker} ${f.type} $${f.strike} (${f.expDate}) <button onclick="toggleFav('${f.id}');renderFavorites();">حذف</button></div>`).join('') : '<p>لا توجد عقود محفوظة.</p>';
+  box.innerHTML = state.favorites.length ? state.favorites.map(f => `<div>${esc(f.ticker)} ${esc(f.type)} $${Number(f.strike).toFixed(2)} (${esc(f.expDate)}) <button onclick="toggleFav('${f.id}');renderFavorites();">حذف</button></div>`).join('') : '<p>لا توجد عقود محفوظة.</p>';
 }
 
 const MODE_DTE = { balanced: [0, 45], scalp: [0, 2], swing: [14, 30] };
@@ -518,7 +539,7 @@ function clearFilterInputs() {
   document.getElementById('volGtOiFilter').checked = false;
 }
 function resetFilters() { clearFilterInputs(); state.scanMode = state.activeStrategy = 'balanced'; markPreset('balanced'); renderAll(); runAutoScan(state.ticker, state.expirations, 'balanced'); }
-function resetAllState() { state.simOffsets = {}; document.getElementById('budgetInput').value = ''; resetFilters(); }
+function resetAllState() { state.simOffsets = {}; document.getElementById('budgetInput').value = ''; state.sortCol = 'score'; state.sortDir = 'desc'; resetFilters(); }
 function toggleAdvancedFilters() { document.getElementById('advFiltersBox')?.classList.toggle('open'); }
 function applyPreset(name) {
   clearFilterInputs();
@@ -535,6 +556,7 @@ function onScanModeChange(m) { state.scanMode = m; runAutoScan(state.ticker, sta
 
 async function runAutoScan(ticker, expirations, mode = 'balanced', force = false) {
   const sym = String(ticker || '').toUpperCase(), seq = ++state.scanSeq;
+  const ctrl = state.abortCtrl || new AbortController();
   const statusEl = document.getElementById('scanProgressText');
   const [lo, hi] = MODE_DTE[mode] || MODE_DTE.balanced;
   const targets = (expirations || []).map(ts => ({ ts: Number(ts), dte: calcDTE(Number(ts)) })).filter(x => x.dte >= lo && x.dte <= hi).sort((a, b) => a.dte - b.dte).slice(0, 6);
@@ -549,14 +571,18 @@ async function runAutoScan(ticker, expirations, mode = 'balanced', force = false
     try {
       let calls = state.rawCalls, puts = state.rawPuts, spot = state.spotPrice;
       if (String(targets[i].ts) !== String(state.selectedExp)) {
-        const d = await (await fetch(`${getGasUrl()}?symbol=${encodeURIComponent(sym)}&date=${targets[i].ts}&_t=${Date.now()}`, { cache: 'no-store' })).json();
+        const res = await fetch(`${getGasUrl()}?symbol=${encodeURIComponent(sym)}&date=${targets[i].ts}&_t=${Date.now()}`, { cache: 'no-store', signal: ctrl.signal });
+        const d = await res.json();
         if (d.status === 'error') throw new Error(d.code);
         spot = Number(d.price || spot); calls = d.calls || []; puts = d.puts || [];
       }
       buildContracts(calls, puts, spot, targets[i].ts, sym).forEach(o => {
         if (o.score > 0 && o.spreadPct <= SCAN_FILTERS.maxSpreadPct && o.volume >= SCAN_FILTERS.minVolume && o.openInterest >= SCAN_FILTERS.minOI) collected.push(o);
       });
-    } catch (_) { failed++; }
+    } catch (err) {
+      if (err?.name === 'AbortError') return;
+      failed++;
+    }
   }
   if (seq !== state.scanSeq || state.ticker !== sym) return;
   collected.sort((a, b) => b.score - a.score);
