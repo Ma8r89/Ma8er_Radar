@@ -251,8 +251,6 @@
   .modal { background: var(--card); border: 1px solid var(--border); border-radius: 14px; width: 100%; max-width: 600px; max-height: 90vh; overflow-y: auto; padding: 18px; }
   .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
   .modal-head h3 { margin: 0; font-size: 16px; }
-  .scen-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 12px 0; }
-  .scen-box { background: var(--bg); border: 1px solid var(--border); padding: 10px; border-radius: 9px; text-align: center; }
 
   .hamburger-btn { width: 42px; height: 42px; border-radius: 10px; border: 1px solid rgba(245, 158, 11, 0.45); background: var(--card2); color: var(--gold); cursor: pointer; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; flex-shrink: 0; }
   .hamburger-btn span { display: block; width: 20px; height: 2px; background: var(--gold); }
@@ -319,7 +317,7 @@
       <div class="sent-item"><span class="sent-label">SPY:</span><span class="sent-val-up" id="sentSpy" dir="ltr" style="unicode-bidi:isolate;">--</span></div>
       <div class="sent-item"><span class="sent-label">QQQ:</span><span class="sent-val-up" id="sentQqq" dir="ltr" style="unicode-bidi:isolate;">--</span></div>
       <div class="sent-item"><span class="sent-label">VIX:</span><span class="sent-val-down" id="sentVix" dir="ltr" style="unicode-bidi:isolate;">--</span></div>
-      <div class="sent-item"><span class="sent-label">Put/Call Ratio:</span><span class="sent-val-up" id="sentPcr">--</span></div>
+      <div class="sent-item"><span class="sent-label">Put/Call Ratio:</span><span class="sent-val-up" id="sentPcr" dir="ltr" style="unicode-bidi:isolate;">--</span></div>
     </div>
     <div class="event-badge" id="sentEvent">⏱ آخر تحديث: --:--:--</div>
   </div>
@@ -373,7 +371,7 @@
   <div class="kpi-grid">
     <div class="kpi">
       <div class="kpi-label">سعر السهم الحالي (<span id="lblTicker">NVDA</span>)</div>
-      <div class="kpi-val" id="kpiPrice">$0.00</div>
+      <div class="kpi-val" id="kpiPrice" dir="ltr" style="unicode-bidi:isolate;">$0.00</div>
       <div class="kpi-sub">السوق الأمريكي • بيانات السلسلة</div>
     </div>
     <div class="kpi">
@@ -384,12 +382,12 @@
     </div>
     <div class="kpi">
       <div class="kpi-label">جدار المقاومة (Call Wall)</div>
-      <div class="kpi-val" style="color:var(--green);" id="kpiCallWall">$0.00</div>
+      <div class="kpi-val" style="color:var(--green);" id="kpiCallWall" dir="ltr" style="unicode-bidi:isolate;">$0.00</div>
       <div class="kpi-sub">أعلى تمركز للعقود المفتوحة (Calls OI)</div>
     </div>
     <div class="kpi">
       <div class="kpi-label">جدار الدعم (Put Wall)</div>
-      <div class="kpi-val" style="color:var(--red);" id="kpiPutWall">$0.00</div>
+      <div class="kpi-val" style="color:var(--red);" id="kpiPutWall" dir="ltr" style="unicode-bidi:isolate;">$0.00</div>
       <div class="kpi-sub">أعلى حماية للعقود المفتوحة (Puts OI)</div>
     </div>
   </div>
@@ -429,7 +427,7 @@
 
     <div class="adv-toggle-bar">
       <button class="btn" id="advToggleBtn" onclick="toggleAdvancedFilters()">⚙️ إظهار فلاتر السيولة واليونانيات المتقدمة</button>
-      <div class="gamma-flip-pill">🔄 منتصف الجدارين (ليس Gamma Flip): <strong id="gammaFlipVal">$0.00</strong> <span class="tip" data-tip="متوسط حسابي بسيط بين Call Wall وPut Wall للعرض فقط؛ ليس Gamma Flip.">؟</span></div>
+      <div class="gamma-flip-pill">🔄 منتصف الجدارين (ليس Gamma Flip): <strong id="gammaFlipVal" dir="ltr" style="unicode-bidi:isolate;">$0.00</strong> <span class="tip" data-tip="متوسط حسابي بسيط بين Call Wall وPut Wall للعرض فقط؛ ليس Gamma Flip.">؟</span></div>
     </div>
 
     <div class="adv-box" id="advFiltersBox">
@@ -460,9 +458,9 @@
         </div>
         <div class="calc-results">
           <div class="calc-res-card"><span>عدد العقود</span><strong style="color:var(--cyan);" id="calcContracts">0 عقد</strong></div>
-          <div class="calc-res-card"><span>التكلفة الإجمالية</span><strong id="calcTotalCost">$0.00</strong></div>
-          <div class="calc-res-card"><span>سعر الوقف</span><strong style="color:var(--gold);" id="calcSlPrice">$0.00</strong></div>
-          <div class="calc-res-card"><span>أقصى خسارة</span><strong style="color:var(--red);" id="calcMaxLoss">—</strong><div style="font-size:11px;">خسارة الوقف: <strong id="calcSlLoss">—</strong></div></div>
+          <div class="calc-res-card"><span>التكلفة الإجمالية</span><strong id="calcTotalCost" dir="ltr" style="unicode-bidi:isolate;">$0.00</strong></div>
+          <div class="calc-res-card"><span>سعر الوقف</span><strong style="color:var(--gold);" id="calcSlPrice" dir="ltr" style="unicode-bidi:isolate;">$0.00</strong></div>
+          <div class="calc-res-card"><span>أقصى خسارة</span><strong style="color:var(--red);" id="calcMaxLoss" dir="ltr" style="unicode-bidi:isolate;">—</strong><div style="font-size:11px;">خسارة الوقف: <strong id="calcSlLoss" dir="ltr" style="unicode-bidi:isolate;">—</strong></div></div>
         </div>
       </div>
     </div>
@@ -496,9 +494,9 @@
       <div class="spot-desc" id="spotDesc">جاري التحليل...</div>
     </div>
     <div class="spot-metrics">
-      <div class="spot-box"><span>Mid</span><strong id="spotMid">$0.00</strong></div>
-      <div class="spot-box"><span>التعادل</span><strong id="spotBe">$0.00</strong></div>
-      <div class="spot-box"><span>التقييم</span><strong id="spotScore" style="color:var(--gold);">0/100</strong></div>
+      <div class="spot-box"><span>Mid</span><strong id="spotMid" dir="ltr" style="unicode-bidi:isolate;">$0.00</strong></div>
+      <div class="spot-box"><span>التعادل</span><strong id="spotBe" dir="ltr" style="unicode-bidi:isolate;">$0.00</strong></div>
+      <div class="spot-box"><span>التقييم</span><strong id="spotScore" style="color:var(--gold);" dir="ltr" style="unicode-bidi:isolate;">0/100</strong></div>
       <button class="btn btn-green" id="spotAnalyzeBtn">📊 تحليل</button>
     </div>
   </div>
@@ -541,7 +539,7 @@
   </div>
 
   <footer class="app-footer">
-    <div class="footer-brand"><img src="./logo.png" alt="MA8ER PLUS+"><span>جميع الحقوق محفوظة © 2026 — MA8ER PLUS+</span></div>
+    <div class="footer-brand"><img src="./logo.png" alt="MA8ER PLUS+"><span>جميع الحقوق محفوظة © 2027 — MA8ER PLUS+</span></div>
     <div style="margin-bottom:8px; font-size:12px; display:flex; gap:14px; justify-content:center; flex-wrap:wrap;">
       <a href="#methodModal" onclick="event.preventDefault(); openModal('methodModal');" style="color:var(--cyan); text-decoration:none;">منهجية Score</a>
       <a href="#privacyModal" onclick="event.preventDefault(); openModal('privacyModal');" style="color:var(--cyan); text-decoration:none;">الخصوصية</a>
@@ -551,7 +549,7 @@
 </div>
 
 <div class="modal-backdrop" id="methodModal"><div class="modal"><div class="modal-head"><h3>📐 منهجية Score</h3><button class="btn" onclick="closeModal('methodModal')">✕</button></div><p style="font-size:13px;">تقييم جودة التنفيذ (35) وجاذبية العقد (65)، وليس احتمال ربح أو توقع اتجاه.</p></div></div>
-<div class="modal-backdrop" id="privacyModal"><div class="modal"><div class="modal-head"><h3>🔒 الخصوصية</h3><button class="btn" onclick="closeModal('privacyModal')">✕</button></div><p style="font-size:13px;">الحفظ محلي في المتصفح (localStorage)؛ المفاتيح تبقى في Script Properties.</p></div></div>
+<div class="modal-backdrop" id="privacyModal"><div class="modal"><div class="modal-head"><h3>🔒 الخصوصية</h3><button class="btn" onclick="closeModal('privacyModal')">✕</button></div><p style="font-size:13px;">الحفظ محلي في المتصفح (localStorage)؛ المفاتيح تبقى في Script Properties. تُجلب بيانات السوق من Yahoo Finance وEODHD عبر Google Apps Script، والشارت من TradingView.</p></div></div>
 <div class="modal-backdrop" id="settingsModal"><div class="modal"><div class="modal-head"><h3>🔗 إعدادات الخادم</h3><button class="btn" onclick="closeModal('settingsModal')">✕</button></div><form onsubmit="event.preventDefault(); saveSettings();"><div class="field" style="margin-bottom:12px;"><label>رابط Apps Script Web App</label><input type="password" id="gasUrlInput"></div><button type="submit" class="btn btn-green" style="width:100%; justify-content:center;">💾 حفظ</button></form></div></div>
 <div class="modal-backdrop" id="analyzeModal"><div class="modal"><div class="modal-head"><h3 id="anTitle">📊 تحليل</h3><button class="btn" onclick="closeModal('analyzeModal')">✕</button></div><div id="anBody"></div></div></div>
 <div class="modal-backdrop" id="favModal"><div class="modal"><div class="modal-head"><h3>⭐ المفضلة</h3><button class="btn" onclick="closeModal('favModal')">✕</button></div><div id="favBody"></div></div></div>
